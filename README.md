@@ -68,7 +68,15 @@ Download (eenmalig) pluginval en test de VST3 en AU zoals een DAW dat doet. Pas 
 
 Elke module heeft rechtsboven een aan/uit-schakelaar. Dubbelklik op een knop zet hem terug naar de standaardwaarde.
 
-**Header:** *Preset...* laadt een startpunt (Rap Lead, R&B Lead, Podcast / Spraak, Backing Vocals, Lo-Fi Telefoon, Melodic Trap, Airy Pop, Opname schoonmaken). Je kunt dezelfde preset ook opnieuw kiezen om terug te gaan naar het begin. **A / B** wisselt tussen twee instellingen om te vergelijken; **A > B** kopieert de huidige naar de andere. A en B worden in je project bewaard. **IN / OUT**-meters laten het niveau zien; het lampje rechts wordt rood als je boven 0 dB komt.
+**Header:** de knop **Preset** opent het presetmenu van de hele rack (fabriek: Rap Lead, R&B Lead, Podcast / Spraak, Backing Vocals, Lo-Fi Telefoon, Melodic Trap, Airy Pop, Opname schoonmaken). Je kunt dezelfde preset ook opnieuw kiezen om terug te gaan naar het begin. **A / B** wisselt tussen twee instellingen om te vergelijken; **A > B** kopieert de huidige naar de andere. A en B worden in je project bewaard. **IN / OUT**-meters laten het niveau zien; het lampje rechts wordt rood als je boven 0 dB komt.
+
+**Presets:** de hele rack én elke module (Gate, EQ, De-Esser, Multiband, Saturation, Doubler, Delay, Reverb) heeft een presetmenu (knop **PRESETS** in de kop van elke sectie). In elk menu:
+- **Fabriek**: kant-en-klare startpunten
+- **Mijn presets**: je eigen opgeslagen presets
+- **Opslaan als...**: huidige instelling als preset bewaren (een modulepreset bewaart alleen die module)
+- **Laden uit bestand...** en **Presets-map openen** (om te hernoemen, verwijderen of te delen)
+
+Presets staan in `~/Library/Application Support/VocalRack/Presets` (Mac) of `%APPDATA%\VocalRack\Presets` (Windows): `.vrpreset` voor de hele rack, `.vrmod` per module in een eigen submap. Een modulepreset laden verandert alleen die module.
 
 **Spectrum-analyzer:** in de EQ-grafiek zie je live het geluid na de EQ (grijs vlak achter de curve).
 

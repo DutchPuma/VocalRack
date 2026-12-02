@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "Presets.h"
+#include "PresetManager.h"
 
 #include <cmath>
 #include <iterator>
@@ -99,6 +100,17 @@ void Section::addMeter (const juce::String& name, std::function<float()> getGain
     resized();
 }
 
+void Section::enablePresets (std::function<void (juce::Component&)> onClick)
+{
+    presetsButton.setButtonText ("PRESETS");
+    presetsButton.setTooltip ("Presets voor " + title + ": kiezen, opslaan of laden");
+    presetsButton.setColour (juce::TextButton::buttonColourId, RackColours::track);
+    presetsButton.setColour (juce::TextButton::textColourOffId, RackColours::textDim);
+    presetsButton.onClick = [this, onClick] { onClick (presetsButton); };
+    addAndMakeVisible (presetsButton);
+    resized();
+}
+
 void Section::setContent (juce::Component& component, bool dimWhenOff)
 {
     content = &component;
@@ -183,6 +195,14 @@ void Section::resized()
     if (hasBypass)
         bypass.setBounds (titleArea.removeFromRight (46));
 
+    if (presetsButton.isVisible())
+    {
+        // Smalle secties: knop iets kleiner, zodat de titel leesbaar blijft
+        const int w = titleArea.getWidth() > 200 ? 74 : 58;
+        presetsButton.setBounds (titleArea.removeFromRight (w + 4).withSizeKeepingCentre (w, 20));
+        titleArea.removeFromRight (6);
+    }
+
     r.removeFromTop (4);
 
     if (! meters.empty())
@@ -255,6 +275,7 @@ VocalRackAudioProcessorEditor::VocalRackAudioProcessorEditor (VocalRackAudioProc
                        ParamIDs::rvWidth, ParamIDs::rvLowCut, ParamIDs::rvLevel,
                        ParamIDs::rvDuck, "", "" },
                      3, RackColours::reverb),
+      presetManager (p.apvts),
       levelMeters (p)
 {
     setLookAndFeel (&lookAndFeel);
@@ -267,21 +288,32 @@ VocalRackAudioProcessorEditor::VocalRackAudioProcessorEditor (VocalRackAudioProc
     for (auto* s : { &gateSection, &eqSection, &compSection, &deEssSection, &satSection, &doublerSection, &delaySection, &reverbSection })
         canvas.addAndMakeVisible (s);
 
-    // Presets
-    presetBox.addItemList (Presets::names(), 1);
-    presetBox.setTextWhenNothingSelected ("Preset...");
-    presetBox.setTooltip ("Fabriekspresets: startpunten voor verschillende vocals");
-    presetBox.onChange = [this]
+    // Presets voor de hele rack (header)
+    presetButton.setTooltip ("Presets voor de hele rack: kiezen, opslaan of laden");
+    presetButton.setColour (juce::TextButton::buttonColourId, RackColours::track);
+    presetButton.setColour (juce::TextButton::textColourOffId, RackColours::text);
+    presetButton.onClick = [this] { showPresetMenu (PresetManager::fullRack(), presetButton); };
+    canvas.addAndMakeVisible (presetButton);
+    setPresetName (audioProcessor.apvts.state.getProperty ("presetName", "Init").toString());
+
+    // Presets per module, via de PRESETS-knop in elke sectie
+    auto hookUp = [this] (Section& section, const juce::String& prefix)
     {
-        const int idx = presetBox.getSelectedId() - 1;
-        if (idx >= 0)
-        {
-            audioProcessor.applyFactoryPreset (idx);
-            // Naam laten staan, maar niets "geselecteerd": zo kun je dezelfde preset nog eens kiezen
-            presetBox.setText ("Preset: " + Presets::names()[idx], juce::dontSendNotification);
-        }
+        for (auto& m : PresetManager::modules())
+            if (m.prefix == prefix)
+            {
+                const auto module = m;
+                section.enablePresets ([this, module] (juce::Component& target) { showPresetMenu (module, target); });
+            }
     };
-    canvas.addAndMakeVisible (presetBox);
+    hookUp (gateSection, "gt");
+    hookUp (eqSection, "eq");
+    hookUp (deEssSection, "de");
+    hookUp (compSection, "mb");
+    hookUp (satSection, "sat");
+    hookUp (doublerSection, "db");
+    hookUp (delaySection, "dl");
+    hookUp (reverbSection, "rv");
 
     // A/B-vergelijking
     for (int i = 0; i < 2; ++i)
@@ -353,6 +385,127 @@ float VocalRackAudioProcessorEditor::defaultScale()
     return 0.8f;
 }
 
+//==============================================================================
+// Presets
+//==============================================================================
+void VocalRackAudioProcessorEditor::setPresetName (const juce::String& name)
+{
+    presetButton.setButtonText ("Preset: " + name + "  v");
+    audioProcessor.apvts.state.setProperty ("presetName", name, nullptr);
+}
+
+void VocalRackAudioProcessorEditor::showPresetMenu (const PresetManager::Module& module, juce::Component& target)
+{
+    const bool full = module.prefix.isEmpty();
+    const auto& factory = full ? Presets::factory() : Presets::moduleFactory (module.prefix);
+    const auto userFiles = PresetManager::userPresets (module);
+
+    enum { factoryBase = 1, userBase = 1000, saveId = 9000, loadId = 9001, folderId = 9002 };
+
+    juce::PopupMenu menu;
+    menu.addSectionHeader (full ? "Presets - hele rack" : "Presets - " + module.name);
+
+    menu.addSectionHeader ("Fabriek");
+    for (int i = 0; i < (int) factory.size(); ++i)
+        menu.addItem (factoryBase + i, factory[(size_t) i].name);
+
+    menu.addSectionHeader ("Mijn presets");
+    if (userFiles.isEmpty())
+        menu.addItem (-1, "(nog geen - gebruik 'Opslaan als...')", false);
+    for (int i = 0; i < userFiles.size(); ++i)
+        menu.addItem (userBase + i, userFiles[i].getFileNameWithoutExtension());
+
+    menu.addSeparator();
+    menu.addItem (saveId, "Opslaan als...");
+    menu.addItem (loadId, "Laden uit bestand...");
+    menu.addItem (folderId, "Presets-map openen");
+
+    juce::Component::SafePointer<VocalRackAudioProcessorEditor> safe (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&target),
+                        [safe, module, full, userFiles] (int result)
+                        {
+                            if (safe == nullptr || result <= 0)
+                                return;
+
+                            auto& ed = *safe;
+
+                            if (result >= factoryBase && result < userBase)
+                            {
+                                const auto& list = full ? Presets::factory() : Presets::moduleFactory (module.prefix);
+                                const auto& preset = list[(size_t) (result - factoryBase)];
+                                ed.presetManager.apply (module, preset.values);
+                                if (full)
+                                    ed.setPresetName (preset.name);
+                            }
+                            else if (result >= userBase && result < saveId)
+                            {
+                                const auto file = userFiles[result - userBase];
+                                if (ed.presetManager.load (module, file) && full)
+                                    ed.setPresetName (file.getFileNameWithoutExtension());
+                            }
+                            else if (result == saveId)
+                            {
+                                ed.savePresetAs (module);
+                            }
+                            else if (result == loadId)
+                            {
+                                ed.loadPresetFromFile (module);
+                            }
+                            else if (result == folderId)
+                            {
+                                auto folder = PresetManager::folderFor (module);
+                                folder.createDirectory();
+                                folder.revealToUser();
+                            }
+                        });
+}
+
+void VocalRackAudioProcessorEditor::savePresetAs (const PresetManager::Module& module)
+{
+    auto folder = PresetManager::folderFor (module);
+    folder.createDirectory();
+
+    const auto ext = PresetManager::extensionFor (module);
+    fileChooser = std::make_unique<juce::FileChooser> ("Preset opslaan (" + module.name + ")",
+                                                       folder.getChildFile ("Mijn preset" + ext), "*" + ext);
+
+    juce::Component::SafePointer<VocalRackAudioProcessorEditor> safe (this);
+    fileChooser->launchAsync (juce::FileBrowserComponent::saveMode
+                                  | juce::FileBrowserComponent::canSelectFiles
+                                  | juce::FileBrowserComponent::warnAboutOverwriting,
+                              [safe, module] (const juce::FileChooser& chooser)
+                              {
+                                  if (safe == nullptr)
+                                      return;
+
+                                  auto file = chooser.getResult();
+                                  if (file == juce::File())
+                                      return;
+
+                                  if (safe->presetManager.save (module, file) && module.prefix.isEmpty())
+                                      safe->setPresetName (file.getFileNameWithoutExtension());
+                              });
+}
+
+void VocalRackAudioProcessorEditor::loadPresetFromFile (const PresetManager::Module& module)
+{
+    const auto ext = PresetManager::extensionFor (module);
+    fileChooser = std::make_unique<juce::FileChooser> ("Preset laden (" + module.name + ")",
+                                                       PresetManager::folderFor (module), "*" + ext);
+
+    juce::Component::SafePointer<VocalRackAudioProcessorEditor> safe (this);
+    fileChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                              [safe, module] (const juce::FileChooser& chooser)
+                              {
+                                  if (safe == nullptr)
+                                      return;
+
+                                  const auto file = chooser.getResult();
+                                  if (file.existsAsFile() && safe->presetManager.load (module, file) && module.prefix.isEmpty())
+                                      safe->setPresetName (file.getFileNameWithoutExtension());
+                              });
+}
+
 void VocalRackAudioProcessorEditor::updateABButtons()
 {
     const int slot = audioProcessor.getABSlot();
@@ -414,7 +567,7 @@ void VocalRackAudioProcessorEditor::layoutCanvas()
         // VOCAL RACK | Preset | A B kopie | meters | Size
         auto h = headerArea;
         h.removeFromLeft (200);
-        presetBox.setBounds (h.removeFromLeft (220).withSizeKeepingCentre (220, 26));
+        presetButton.setBounds (h.removeFromLeft (220).withSizeKeepingCentre (220, 26));
         h.removeFromLeft (12);
         auto ab = h.removeFromLeft (130).withSizeKeepingCentre (130, 26);
         abButtons[0].setBounds (ab.removeFromLeft (32));

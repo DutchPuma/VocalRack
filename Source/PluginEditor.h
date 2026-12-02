@@ -12,6 +12,7 @@
 #include "EQStrip.h"
 #include "EQFaders.h"
 #include "MultibandPanel.h"
+#include "PresetManager.h"
 
 using APVTS = juce::AudioProcessorValueTreeState;
 
@@ -53,10 +54,15 @@ public:
     void setContent (juce::Component& component, bool dimWhenOff = false);
     void refresh(); // wordt ~30x per seconde aangeroepen door de editor
 
+    // Zet een PRESETS-knop in de kop; onClick krijgt de knop mee (om het menu eronder te tonen)
+    void enablePresets (std::function<void (juce::Component&)> onClick);
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
+    juce::TextButton presetsButton;
+
     struct Meter
     {
         juce::String name;
@@ -255,6 +261,12 @@ private:
     void layoutCanvas();
     void setScale (float scale);
     void updateABButtons();
+
+    // Presets: module = PresetManager::fullRack() of een van PresetManager::modules()
+    void showPresetMenu (const PresetManager::Module& module, juce::Component& target);
+    void savePresetAs (const PresetManager::Module& module);
+    void loadPresetFromFile (const PresetManager::Module& module);
+    void setPresetName (const juce::String& name);
     static float defaultScale();
 
     VocalRackAudioProcessor& audioProcessor;
@@ -269,7 +281,10 @@ private:
     MultibandPanel multibandPanel;
 
     Section gateSection, eqSection, compSection, deEssSection, satSection, doublerSection, delaySection, reverbSection;
-    juce::ComboBox sizeBox, presetBox;
+    juce::ComboBox sizeBox;
+    juce::TextButton presetButton;
+    PresetManager presetManager;
+    std::unique_ptr<juce::FileChooser> fileChooser;
     std::array<juce::TextButton, 2> abButtons;
     juce::TextButton copyButton;
     LevelMeters levelMeters;
