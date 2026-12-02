@@ -85,6 +85,8 @@ void EQGraph::refresh()
 {
     updateSpectrum();
 
+    soloBand = audioProcessor.getEqSolo();
+
     const auto newSettings = audioProcessor.getEqSettings();
     const bool newEnabled = audioProcessor.isEqOn();
     const double newSampleRate = sampleRateForDisplay();
@@ -173,12 +175,12 @@ void EQGraph::rebuildCurves()
     if (plot.getWidth() < 2.0f)
         return;
 
-    std::array<VocalEQ::Coeffs::Ptr, VocalEQ::numBands> coeffs;
+    std::array<VocalEQ::Stages, VocalEQ::numBands> stages;
     for (int b = 0; b < VocalEQ::numBands; ++b)
         if (settings[(size_t) b].on)
-            coeffs[(size_t) b] = VocalEQ::makeCoefficients (b, settings[(size_t) b], displaySampleRate);
+            stages[(size_t) b] = VocalEQ::makeStages (settings[(size_t) b], displaySampleRate);
 
-    const bool showSelected = selected >= 0 && coeffs[(size_t) selected] != nullptr;
+    const bool showSelected = selected >= 0 && stages[(size_t) selected].count > 0;
     const int numPoints = juce::jmax (2, (int) plot.getWidth());
     const double nyquist = displaySampleRate * 0.5;
 
@@ -192,9 +194,10 @@ void EQGraph::rebuildCurves()
 
         for (int b = 0; b < VocalEQ::numBands; ++b)
         {
-            if (auto* c = coeffs[(size_t) b].get())
+            const auto& st = stages[(size_t) b];
+            if (st.count > 0)
             {
-                const double db = juce::Decibels::gainToDecibels (c->getMagnitudeForFrequency (freq, displaySampleRate), -80.0);
+                const double db = juce::Decibels::gainToDecibels (st.getMagnitudeForFrequency (freq, displaySampleRate), -80.0);
                 totalDb += db;
                 if (b == selected)
                     selectedDb = db;
@@ -272,6 +275,42 @@ void EQGraph::drawGrid (juce::Graphics& g) const
     }
 }
 
+void EQGraph::drawSoloShade (juce::Graphics& g, int band) const
+{
+    // Alles buiten het gebied dat je hoort donker maken, het gebied zelf licht in de bandkleur
+    const auto& b = settings[(size_t) band];
+    const float halfOct = VocalEQ::soloOctaves (b) * 0.5f;
+    const float centre = juce::jlimit (minFreq, maxFreq, b.freq);
+    const float x0 = juce::jlimit (plot.getX(), plot.getRight(), freqToX (centre / std::pow (2.0f, halfOct)));
+    const float x1 = juce::jlimit (plot.getX(), plot.getRight(), freqToX (centre * std::pow (2.0f, halfOct)));
+    const auto colour = bandColour (band);
+
+    juce::Graphics::ScopedSaveState clip (g);
+    g.reduceClipRegion (plot.toNearestInt());
+
+    g.setColour (RackColours::background.withAlpha (0.6f));
+    g.fillRect (juce::Rectangle<float> (plot.getX(), plot.getY(), x0 - plot.getX(), plot.getHeight()));
+    g.fillRect (juce::Rectangle<float> (x1, plot.getY(), plot.getRight() - x1, plot.getHeight()));
+
+    const auto area = juce::Rectangle<float> (x0, plot.getY(), x1 - x0, plot.getHeight());
+    juce::ColourGradient glow (colour.withAlpha (0.0f), area.getX(), 0.0f, colour.withAlpha (0.0f), area.getRight(), 0.0f, false);
+    glow.addColour (0.5, colour.withAlpha (0.14f));
+    g.setGradientFill (glow);
+    g.fillRect (area);
+
+    g.setColour (colour.withAlpha (0.7f));
+    g.drawVerticalLine (juce::roundToInt (x0), plot.getY(), plot.getBottom());
+    g.drawVerticalLine (juce::roundToInt (x1), plot.getY(), plot.getBottom());
+
+    // "SOLO"-label bovenaan het gebied
+    g.setFont (g.getCurrentFont().withHeight (10.5f).boldened());
+    const auto tag = juce::Rectangle<float> (40.0f, 16.0f).withCentre ({ (x0 + x1) * 0.5f, plot.getBottom() - 30.0f });
+    g.setColour (colour);
+    g.fillRoundedRectangle (tag, 8.0f);
+    g.setColour (colour.getPerceivedBrightness() > 0.6f ? juce::Colour (0xff0b0b0c) : juce::Colours::white);
+    g.drawText ("SOLO", tag, juce::Justification::centred);
+}
+
 void EQGraph::paint (juce::Graphics& g)
 {
     g.setColour (RackColours::background);
@@ -311,6 +350,9 @@ void EQGraph::paint (juce::Graphics& g)
         g.strokePath (totalCurve, juce::PathStrokeType (2.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
+    if (soloBand >= 0)
+        drawSoloShade (g, soloBand);
+
     // Bolletjes
     g.setFont (g.getCurrentFont().withHeight (10.5f).boldened());
 
@@ -346,7 +388,7 @@ void EQGraph::paint (juce::Graphics& g)
     }
 
     // Info over de actieve band (linksboven)
-    const int info = dragging >= 0 ? dragging : (hovered >= 0 ? hovered : selected);
+    const int info = dragging >= 0 ? dragging : (hovered >= 0 ? hovered : (soloBand >= 0 ? soloBand : selected));
     if (info >= 0)
     {
         const auto& b = settings[(size_t) info];
@@ -356,6 +398,8 @@ void EQGraph::paint (juce::Graphics& g)
         text << "   Q " << juce::String (b.q, 2);
         if (! b.on)
             text << "   (uit)";
+        if (info == soloBand)
+            text << "   SOLO";
 
         g.setFont (g.getCurrentFont().withHeight (12.5f));
         auto box = juce::Rectangle<float> (plot.getX() + 6.0f, plot.getY() + 6.0f, 300.0f, 20.0f);
@@ -370,7 +414,7 @@ void EQGraph::paint (juce::Graphics& g)
     // Uitleg (rechtsonder)
     g.setFont (g.getCurrentFont().withHeight (10.5f));
     g.setColour (RackColours::textDim.withAlpha (0.8f));
-    g.drawText ("slepen: freq/gain   scroll: Q   dubbelklik: aan/uit   rechtsklik: type",
+    g.drawText ("slepen: freq/gain   shift+slepen: solo   scroll: Q   dubbelklik: aan/uit   rechtsklik: type",
                 plot.reduced (6.0f, 4.0f), juce::Justification::bottomRight);
 }
 
@@ -445,6 +489,15 @@ void EQGraph::mouseDown (const juce::MouseEvent& e)
         return;
     }
 
+    // Shift: deze band solo zolang de muis ingedrukt is (slepen = frequenties afscannen)
+    if (e.mods.isShiftDown())
+    {
+        soloHeld = true;
+        soloBeforeHold = audioProcessor.getEqSolo();
+        audioProcessor.setEqSolo (b);
+        soloBand = b;
+    }
+
     dragging = b;
     bp.on->beginChangeGesture();
     bp.freq->beginChangeGesture();
@@ -472,6 +525,13 @@ void EQGraph::mouseDrag (const juce::MouseEvent& e)
 
 void EQGraph::mouseUp (const juce::MouseEvent&)
 {
+    if (soloHeld)
+    {
+        soloHeld = false;
+        audioProcessor.setEqSolo (soloBeforeHold);
+        soloBand = soloBeforeHold;
+    }
+
     if (dragging < 0)
         return;
 
@@ -536,6 +596,7 @@ void EQGraph::showBandMenu (int band)
         menu.addItem (t + 1, eqTypeNames[t], true, (int) b.type == t);
     menu.addSeparator();
     menu.addItem (100, b.on ? "Band uit" : "Band aan");
+    menu.addItem (102, "Solo (alleen deze band horen)", true, audioProcessor.getEqSolo() == band);
     menu.addItem (101, "Reset naar standaard");
 
     juce::Component::SafePointer<EQGraph> safe (this);
@@ -553,6 +614,8 @@ void EQGraph::showBandMenu (int band)
                                 setParamWithGesture (bp.on, safe->settings[(size_t) band].on ? 0.0f : 1.0f);
                             else if (result == 101)
                                 safe->resetBand (band);
+                            else if (result == 102)
+                                safe->audioProcessor.setEqSolo (safe->audioProcessor.getEqSolo() == band ? -1 : band);
 
                             safe->refresh();
                         });

@@ -41,6 +41,7 @@ void VocalRackAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     spec.numChannels = (juce::uint32) juce::jmax (1, getTotalNumOutputChannels());
 
     eq.prepare (spec);
+    eqSolo.prepare (spec);
     deEsser.prepare (spec);
     multiband.prepare (spec);
     saturator.prepare (spec);
@@ -53,6 +54,65 @@ void VocalRackAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     outputGain.reset (sampleRate, 0.05);
     inputGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (value (ParamIDs::inGain)));
     outputGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (value (ParamIDs::outGain)));
+
+    polarity.reset (sampleRate, 0.01);
+    polarity.setCurrentAndTargetValue (isOn (ParamIDs::phaseInv) ? -1.0f : 1.0f);
+
+    autoGain.reset (sampleRate, 0.05);
+    autoGain.setCurrentAndTargetValue (1.0f);
+    inEnergy = outEnergy = 0.0;
+    autoGainDb.store (0.0f);
+}
+
+double VocalRackAudioProcessor::meanSquare (const juce::AudioBuffer<float>& buffer, int numChannels, int numSamples)
+{
+    if (numChannels <= 0 || numSamples <= 0)
+        return 0.0;
+
+    double sum = 0.0;
+    for (int ch = 0; ch < numChannels; ++ch)
+    {
+        const auto* d = buffer.getReadPointer (ch);
+        for (int i = 0; i < numSamples; ++i)
+            sum += (double) d[i] * (double) d[i];
+    }
+    return sum / (double) (numChannels * numSamples);
+}
+
+// Auto-gain: vergelijkt de luidheid vóór en na de rack (gemiddeld over ~3 seconden) en stelt de
+// output zo bij dat hij even luid klinkt als de input. Stilte telt niet mee (dan blijft de gain staan),
+// zodat hij in pauzes niet omhoog kruipt.
+void VocalRackAudioProcessor::updateAutoGain (double inMs, double outMs, int numSamples, bool freeze)
+{
+    if (! isOn (ParamIDs::autoGain))
+    {
+        inEnergy = outEnergy = 0.0;
+        autoGain.setTargetValue (1.0f);
+        autoGainDb.store (0.0f);
+        return;
+    }
+
+    const double silence = 1.0e-5; // ongeveer -50 dBFS
+    if (! freeze && inMs > silence)
+    {
+        const double sr = juce::jmax (1.0, getSampleRate());
+        const double a = 1.0 - std::exp (-(double) numSamples / (3.0 * sr));
+
+        if (inEnergy <= 0.0 || outEnergy <= 0.0)
+        {
+            inEnergy = inMs; // eerste meting: direct overnemen
+            outEnergy = juce::jmax (outMs, 1.0e-12);
+        }
+        else
+        {
+            inEnergy  += a * (inMs - inEnergy);
+            outEnergy += a * (juce::jmax (outMs, 1.0e-12) - outEnergy);
+        }
+
+        const float db = juce::jlimit (-18.0f, 18.0f, (float) (10.0 * std::log10 (inEnergy / outEnergy)));
+        autoGain.setTargetValue (juce::Decibels::decibelsToGain (db));
+        autoGainDb.store (db);
+    }
 }
 
 VocalEQ::Settings VocalRackAudioProcessor::getEqSettings() const
@@ -96,9 +156,15 @@ void VocalRackAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         for (int ch = numIn; ch < numOut; ++ch)
             buffer.clear (ch, 0, numSamples);
 
-    // ---------- Input gain ----------
+    // Luidheid van wat er binnenkomt (vóór de Input-knop), voor de auto-gain
+    const int numCh = juce::jmin (juce::jmax (1, numOut), buffer.getNumChannels());
+    const double inMs = meanSquare (buffer, numCh, numSamples);
+
+    // ---------- Input gain + phase flip ----------
     inputGain.setTargetValue (juce::Decibels::decibelsToGain (value (ParamIDs::inGain)));
     inputGain.applyGain (buffer, numSamples);
+    polarity.setTargetValue (isOn (ParamIDs::phaseInv) ? -1.0f : 1.0f);
+    polarity.applyGain (buffer, numSamples);
     storePeak (inputPeak, buffer.getMagnitude (0, numSamples));
 
     // ---------- Noise gate ----------
@@ -118,19 +184,24 @@ void VocalRackAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     gateWasOn = gateOn;
 
     // ---------- EQ ----------
+    const auto eqSettings = getEqSettings();
     const bool eqOn = isOn (ParamIDs::eqOn);
     if (eqOn)
     {
         if (! eqWasOn)
             eq.reset(); // geen oude filterstaat (klik) als je de EQ weer aanzet
 
-        eq.setSettings (getEqSettings());
+        eq.setSettings (eqSettings);
 
         juce::dsp::AudioBlock<float> block (buffer);
         eq.process (juce::dsp::ProcessContextReplacing<float> (block));
     }
 
     eqWasOn = eqOn;
+
+    // Band solo: kopie na de EQ door het luisterfilter; aan het eind van de keten wordt die ingemengd
+    eqSolo.setBand (eqSoloBand.load(), eqSettings);
+    eqSolo.capture (buffer);
 
     // Voor de spectrum-analyzer in de EQ-grafiek (na de EQ)
     spectrumFifo.push (buffer);
@@ -146,6 +217,9 @@ void VocalRackAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         if (isOn (ParamIDs::deListen))
         {
             multiband.clearMeters();
+            eqSolo.mixInto (buffer);
+            updateAutoGain (inMs, 0.0, numSamples, true); // luisteren: auto-gain bevriezen
+            autoGain.applyGain (buffer, numSamples);
             outputGain.setTargetValue (juce::Decibels::decibelsToGain (value (ParamIDs::outGain)));
             outputGain.applyGain (buffer, numSamples);
             storePeak (outputPeak, buffer.getMagnitude (0, numSamples));
@@ -245,6 +319,16 @@ void VocalRackAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         reverb.process (buffer);
     }
     reverbWasOn = reverbOn;
+
+    // ---------- Auto-gain (meten vóór de solo, zodat solo de meting niet verstoort) ----------
+    updateAutoGain (inMs, meanSquare (buffer, numCh, numSamples), numSamples,
+                    eqSoloBand.load() >= 0);
+
+    // ---------- EQ band solo ----------
+    // De rest van de keten blijft gewoon doorlopen (geen gat in delay/reverb als je solo uitzet)
+    eqSolo.mixInto (buffer);
+
+    autoGain.applyGain (buffer, numSamples);
 
     // ---------- Output gain ----------
     outputGain.setTargetValue (juce::Decibels::decibelsToGain (value (ParamIDs::outGain)));

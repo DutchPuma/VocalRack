@@ -20,14 +20,14 @@ EQStrip::EQStrip (juce::AudioProcessorValueTreeState& apvts)
     addKnob (0, 0, 1.0f, eqBand (6, sQ),    "LP Q");
     addKnob (0, 1, 0.0f, eqBand (0, sFreq), "HP Hz");
     addKnob (0, 1, 1.0f, eqBand (0, sQ),    "HP Q");
-    addSwitch (0, eqBand (0, sOn), "HP");
-    addSwitch (0, eqBand (6, sOn), "LP");
+    addSwitch (0, eqBand (0, sOn), "HP", 0);
+    addSwitch (0, eqBand (6, sOn), "LP", 6);
 
     addGroup ("LF", RackColours::eqBand (1), 2);
     addKnob (1, 0, 0.5f, eqBand (1, sGain), "dB");
     addKnob (1, 1, 0.0f, eqBand (1, sFreq), "Hz");
     addKnob (1, 1, 1.0f, eqBand (1, sQ),    "Q");
-    addSwitch (1, eqBand (1, sOn), "ON");
+    addSwitch (1, eqBand (1, sOn), "ON", 1);
 
     const char* bellNames[3] { "LMF", "MF", "HMF" };
     for (int i = 0; i < 3; ++i)
@@ -38,14 +38,14 @@ EQStrip::EQStrip (juce::AudioProcessorValueTreeState& apvts)
         addKnob (g, 0, 0.5f, eqBand (band, sGain), "dB");
         addKnob (g, 1, 0.0f, eqBand (band, sQ),    "Q");
         addKnob (g, 1, 1.0f, eqBand (band, sFreq), "Hz");
-        addSwitch (g, eqBand (band, sOn), "ON");
+        addSwitch (g, eqBand (band, sOn), "ON", band);
     }
 
     addGroup ("HF", RackColours::eqBand (5), 2);
     addKnob (5, 0, 0.5f, eqBand (5, sGain), "dB");
     addKnob (5, 1, 0.0f, eqBand (5, sFreq), "Hz");
     addKnob (5, 1, 1.0f, eqBand (5, sQ),    "Q");
-    addSwitch (5, eqBand (5, sOn), "ON");
+    addSwitch (5, eqBand (5, sOn), "ON", 5);
 
     addGroup ("I / O", RackColours::io, 1);
     addKnob (6, 0, 0.0f, inGain,  "INPUT");
@@ -89,10 +89,17 @@ void EQStrip::addKnob (int group, int row, float column, const juce::String& par
     knobs.push_back (std::move (k));
 }
 
-void EQStrip::addSwitch (int group, const juce::String& paramId, const juce::String& captionText)
+void EQStrip::addSwitch (int group, const juce::String& paramId, const juce::String& captionText, int soloBand)
 {
     auto sw = std::make_unique<Switch>();
     sw->group = group;
+    sw->soloBand = soloBand;
+
+    if (soloBand >= 0)
+    {
+        setupSoloButton (sw->solo, soloBand, RackColours::eqBand (soloBand), soloLink);
+        addAndMakeVisible (sw->solo);
+    }
 
     sw->button.setColour (juce::ToggleButton::tickColourId, groups[(size_t) group].colour);
     addAndMakeVisible (sw->button);
@@ -106,6 +113,21 @@ void EQStrip::addSwitch (int group, const juce::String& paramId, const juce::Str
     addAndMakeVisible (sw->caption);
 
     switches.push_back (std::move (sw));
+}
+
+void EQStrip::setSoloLink (std::function<int()> get, std::function<void (int)> set)
+{
+    soloLink.get = std::move (get);
+    soloLink.set = std::move (set);
+    refresh();
+}
+
+void EQStrip::refresh()
+{
+    const int soloed = soloLink.current();
+    for (auto& sw : switches)
+        if (sw->soloBand >= 0)
+            sw->solo.setToggleState (sw->soloBand == soloed, juce::dontSendNotification);
 }
 
 void EQStrip::paint (juce::Graphics& g)
@@ -205,6 +227,12 @@ void EQStrip::resized()
         for (auto* sw : inGroup)
         {
             auto cell = row.removeFromLeft (w);
+            if (sw->soloBand >= 0)
+            {
+                // S-knopje links in het vakje
+                sw->solo.setBounds (cell.removeFromLeft (20).withSizeKeepingCentre (20, 18));
+                cell.removeFromLeft (2);
+            }
             auto pill = cell.removeFromRight (juce::jmin (40, cell.getWidth() / 2));
             sw->caption.setBounds (cell);
             sw->button.setBounds (pill);

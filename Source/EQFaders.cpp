@@ -36,6 +36,8 @@ EQFaders::EQFaders (juce::AudioProcessorValueTreeState& apvts)
         col->q     = makeKnob (eqBand (b, sQ),    col->colour, "Q");
 
         setupSwitch (*col, eqBand (b, sOn), "ON");
+        setupSoloButton (col->soloButton, b, col->colour, soloLink);
+        addAndMakeVisible (col->soloButton);
         columns.push_back (std::move (col));
     }
 
@@ -116,12 +118,23 @@ void EQFaders::setupSwitch (Column& column, const juce::String& paramId, const j
     addAndMakeVisible (column.onLabel);
 }
 
+void EQFaders::setSoloLink (std::function<int()> get, std::function<void (int)> set)
+{
+    soloLink.get = std::move (get);
+    soloLink.set = std::move (set);
+    refresh();
+}
+
 void EQFaders::refresh()
 {
+    const int soloed = soloLink.current();
+
     for (auto& col : columns)
     {
         if (col->band < 0 || col->fader == nullptr)
             continue;
+
+        col->soloButton.setToggleState (col->band == soloed, juce::dontSendNotification);
 
         const int typeIndex = juce::roundToInt (state.getRawParameterValue (ParamIDs::eqBand (col->band, ParamIDs::sType))->load());
         const bool hasGain = typeIndex == 1 || typeIndex == 2 || typeIndex == 5; // Low Shelf, Bell, High Shelf
@@ -191,6 +204,11 @@ void EQFaders::resized()
 
         // Aan/uit onderaan
         auto sw = a.removeFromBottom (switchHeight);
+        if (! col.isIO)
+        {
+            col.soloButton.setBounds (sw.removeFromLeft (22).withSizeKeepingCentre (22, 18));
+            sw.removeFromLeft (2);
+        }
         auto pill = sw.removeFromRight (juce::jmin (40, sw.getWidth() / 2));
         col.onLabel.setBounds (sw);
         col.onButton.setBounds (pill);

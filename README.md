@@ -37,11 +37,11 @@ Na het bouwen staat de plugin meteen in `~/Library/Audio/Plug-Ins/` (VST3 en AU)
 ./installer/mac/make_installer.sh
 ```
 
-Je krijgt dan `dist/VocalRack-0.1.3-mac.pkg`. Daarin kiest de gebruiker zelf wat hij installeert: VST3, AU en/of de Standalone-app.
+Je krijgt dan `dist/VocalRack-0.1.4-mac.pkg`. Daarin kiest de gebruiker zelf wat hij installeert: VST3, AU en/of de Standalone-app.
 Zonder Apple Developer-account ($99 per jaar) is de installer niet ondertekend. Anderen openen hem dan met **rechtermuisklik → Open**.
 Met een account zet je `DEV_ID_APP`, `DEV_ID_INSTALLER` en `NOTARY_PROFILE` (zie bovenaan het script). Dan verschijnt er geen waarschuwing.
 
-**Windows (.exe):** bouw de plugin op Windows en open dan `installer/windows/VocalRack.iss` in [Inno Setup](https://jrsoftware.org). Klik op *Compile*. Dat levert `dist/VocalRack-0.1.3-Windows-Setup.exe` op.
+**Windows (.exe):** bouw de plugin op Windows en open dan `installer/windows/VocalRack.iss` in [Inno Setup](https://jrsoftware.org). Klik op *Compile*. Dat levert `dist/VocalRack-0.1.4-Windows-Setup.exe` op.
 
 ## Versie
 
@@ -80,9 +80,9 @@ Download (eenmalig) pluginval en test de VST3 en AU zoals een DAW dat doet. Pas 
 | Module | Knoppen | Tip |
 |---|---|---|
 | **Gate** | Threshold, Range, Release + GR-meter | Haalt ademhaling, koptelefoon-lek en ruis tussen je zinnen weg. Zet Threshold net boven de ruis (in een stil stuk). Range = hoeveel zachter (20 dB is natuurlijk, 60 dB is helemaal stil). Staat standaard uit. |
-| **EQ** | Links een grafiek met 7 bolletjes, rechts een channel strip met gekleurde knoppen: **HP/LP** (wit), **LF** (oranje), **LMF** (blauw), **MF** (paars), **HMF** (groen), **HF** (rood) en **I/O** (Input, Output, IN = EQ aan/uit). Bolletjes en knoppen hebben dezelfde kleur en bewegen samen mee. Met **KNOBS / FADERS** (rechtsboven in de EQ) wissel je naar schuifbalken zoals Parametric EQ 2: per band een gain-fader met FREQ, Q en ON eronder, plus Input/Output-faders. Bovenaan elke fader-kolom (of met **rechtsklik** op een bolletje) kies je het **filtertype**: Low Cut, Low Shelf, Bell, Notch, Band Pass, High Shelf of High Cut. Bij types zonder gain wordt de fader grijs. | **Slepen** = frequentie en gain. **Scrollen** op een bolletje = Q (breedte). **Dubbelklik** = band aan/uit. **Rechtsklik** = menu (filtertype, aan/uit, reset). **Alt-klik** = terug naar standaard. Een uitgeschakelde band (hol bolletje) gaat vanzelf aan als je hem sleept. Tip: Low Cut rond 80–120 Hz, Bell rond 250–400 Hz iets omlaag. |
+| **EQ** | Links een grafiek met 7 bolletjes, rechts een channel strip met gekleurde knoppen: **HP/LP** (zilver), **LF** (goud), **LMF** (rood), **MF** (wit), **HMF** (licht goud), **HF** (licht rood) en **I/O** (Input, Output, IN = EQ aan/uit). Bolletjes en knoppen hebben dezelfde kleur en bewegen samen mee. Met **KNOBS / FADERS** (rechtsboven in de EQ) wissel je naar schuifbalken zoals Parametric EQ 2: per band een gain-fader met FREQ, Q en ON eronder, plus Input/Output-faders. Bovenaan elke fader-kolom (of met **rechtsklik** op een bolletje) kies je het **filtertype**: Low Cut, Low Shelf, Bell, Notch, Band Pass, High Shelf of High Cut. Bij types zonder gain wordt de fader grijs. | **Slepen** = frequentie en gain. **Scrollen** op een bolletje = Q (breedte). **Dubbelklik** = band aan/uit. **Rechtsklik** = menu (filtertype, aan/uit, reset). **Alt-klik** = terug naar standaard. Een uitgeschakelde band (hol bolletje) gaat vanzelf aan als je hem sleept. **Solo:** klik op **S** bij een band (KNOBS of FADERS), of rechtsklik → Solo, en je hoort alleen het frequentiegebied van die band; in de grafiek wordt de rest donker. **Shift + slepen** op een bolletje = solo zolang je vasthoudt: sleep heen en weer om vervelende frequenties te vinden, laat los en zet de band daar omlaag. Solo gaat uit als je het venster sluit en komt niet in presets. Tip: Low Cut rond 80–120 Hz, Bell rond 250–400 Hz iets omlaag. |
 | **De-Esser** | Freq, Threshold, Range, Listen | Zet **Listen** aan en draai Freq tot je vooral de "s"-klanken hoort. Zet Listen uit en verlaag Threshold tot de meter bij een "s" 3–6 dB laat zien. |
-| **Multiband** | Ingedeeld zoals Fruity Multiband Compressor. Links **LIMITER**, **MIX** en **GAIN**. In het midden een grafiek met de drie banden (rood/roze/blauw) en daaronder per band **FROM** en **TO**. Rechts per band: **A / M / B** (actief / mute / bypass), **THRES, RATIO, KNEE, ATT, REL, GAIN** en een GR-meter. | Elke band heeft een **eigen begin en eind**: banden mogen elkaar raken, overlappen (die frequenties worden dan door beide gecomprimeerd) of een gat laten (daar wordt niets gecomprimeerd). In de grafiek pak je het eind van een band bovenaan en het begin onderaan; **Shift + slepen** neemt randen mee die op dezelfde plek liggen. Zonder compressie verandert het geluid helemaal niet. **MIX** = parallelle compressie. |
+| **Multiband** | Ingedeeld zoals Fruity Multiband Compressor. Links **LIMITER**, **MIX** en **GAIN**. In het midden een grafiek met de drie banden (rood/goud/wit) en daaronder per band **FROM** en **TO**. Rechts per band: **A / M / B** (actief / mute / bypass), **THRES, RATIO, KNEE, ATT, REL, GAIN** en een GR-meter. | Elke band heeft een **eigen begin en eind**: banden mogen elkaar raken, overlappen (die frequenties worden dan door beide gecomprimeerd) of een gat laten (daar wordt niets gecomprimeerd). In de grafiek pak je het eind van een band bovenaan en het begin onderaan; **Shift + slepen** neemt randen mee die op dezelfde plek liggen. Zonder compressie verandert het geluid helemaal niet. **MIX** = parallelle compressie. |
 | **Saturation** | Type (Tape/Tube), Drive, Tone, Mix, Out | Tape = zacht en rond, Tube = warmer. Drive voegt verzadiging toe zonder dat het zachte deel luider wordt (auto-gain). Tone haalt scherpte weg. Werkt met 2x oversampling. Staat standaard uit. |
 | **Doubler** | Amount, Width, Detune | Maakt van één take een brede "gedubbelde" stem: twee licht verschoven kopieën links en rechts, de echte stem blijft in het midden. Detune = hoeveel de kopieën zweven. Staat standaard uit. |
 | **Delay** | Time, Note, Sync, Feedback, High Cut, Ping-Pong, Level | Met Sync aan volgt hij het tempo van je project. Level werkt als een send: de droge stem blijft 100%. **Duck** maakt de echo's zachter terwijl je zingt; in de pauzes komen ze terug. |
@@ -99,6 +99,12 @@ Elke module heeft rechtsboven een aan/uit-schakelaar. Dubbelklik op een knop zet
 - **Laden uit bestand...** en **Presets-map openen** (om te hernoemen, verwijderen of te delen)
 
 Presets staan in `~/Library/Application Support/VocalRack/Presets` (Mac) of `%APPDATA%\VocalRack\Presets` (Windows): `.vrpreset` voor de hele rack, `.vrmod` per module in een eigen submap. Een modulepreset laden verandert alleen die module.
+
+**Low Cut / High Cut 12, 24, 48:** bij het filtertype (bovenaan een fader-kolom of rechtsklik op een bolletje) kies je hoe steil een cut is, in dB per octaaf. 24 of 48 haalt rommel en plofklanken onderin weg zonder dat je stem dunner klinkt. De Q-knop werkt bij steile cuts als "resonantie" (0.71 = netjes plat).
+
+**Ø (phase flip):** draait de polariteit van het signaal om. Handig als dezelfde stem met meerdere microfoons is opgenomen en het hol of dun klinkt.
+
+**AUTO GAIN:** houdt de output even luid als wat er binnenkomt (gemeten over een paar seconden, stilte telt niet mee). Zo hoor je bij A/B of bypass of de rack het echt beter maakt, en niet alleen harder. Op de knop zie je hoeveel er wordt bijgesteld. Output blijft daarna nog als laatste regelaar werken.
 
 **Spectrum-analyzer:** in de EQ-grafiek zie je live het geluid na de EQ (grijs vlak achter de curve).
 

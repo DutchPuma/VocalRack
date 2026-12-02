@@ -57,6 +57,8 @@ public:
     // Zet een PRESETS-knop in de kop; onClick krijgt de knop mee (om het menu eronder te tonen)
     void enablePresets (std::function<void (juce::Component&)> onClick);
 
+    juce::Colour getAccent() const { return accent; }
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
@@ -81,6 +83,7 @@ private:
     std::vector<Meter> meters;
     juce::Component* content = nullptr;
     bool dimContent = false;
+    bool lastOn = true; // om de LED opnieuw te tekenen als de module aan/uit gaat
     juce::Rectangle<int> titleArea, meterArea;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Section)
@@ -208,10 +211,10 @@ private:
         g.setColour (RackColours::track);
         g.fillRoundedRectangle (bar, 2.0f);
 
-        // Groen tot -12 dB, geel tot -3 dB, daarboven rood
-        juce::ColourGradient grad (juce::Colour (0xff5ad17a), bar.getX(), 0.0f, juce::Colour (0xffef5350), bar.getRight(), 0.0f, false);
-        grad.addColour ((double) juce::jmap (-12.0f, -60.0f, 6.0f, 0.0f, 1.0f), juce::Colour (0xff5ad17a));
-        grad.addColour ((double) juce::jmap (-3.0f, -60.0f, 6.0f, 0.0f, 1.0f), juce::Colour (0xffffc93c));
+        // Zilver tot -12 dB, goud tot -3 dB, daarboven rood
+        juce::ColourGradient grad (juce::Colour (0xffbdbdc2), bar.getX(), 0.0f, juce::Colour (0xffd7263d), bar.getRight(), 0.0f, false);
+        grad.addColour ((double) juce::jmap (-12.0f, -60.0f, 6.0f, 0.0f, 1.0f), juce::Colour (0xffbdbdc2));
+        grad.addColour ((double) juce::jmap (-3.0f, -60.0f, 6.0f, 0.0f, 1.0f), juce::Colour (0xffd4af37));
         g.setGradientFill (grad);
         g.fillRoundedRectangle (bar.withRight (toX (s.level, bar)), 2.0f);
 
@@ -222,7 +225,7 @@ private:
         g.setColour (RackColours::textDim.withAlpha (0.6f));
         g.fillRect (juce::Rectangle<float> (toX (1.0f, bar), bar.getY(), 1.0f, bar.getHeight()));
 
-        g.setColour (s.clipFrames > 0 ? juce::Colour (0xffef5350) : RackColours::track);
+        g.setColour (s.clipFrames > 0 ? juce::Colour (0xffd7263d) : RackColours::track);
         g.fillRoundedRectangle (clip, 2.0f);
     }
 
@@ -258,6 +261,9 @@ private:
 
     void timerCallback() override;
     void paintCanvas (juce::Graphics&);
+    void renderBackground();    // achtergrond + schaduwen een keer tekenen en bewaren
+    void paintHeader (juce::Graphics&);
+    static juce::ColourGradient chainGradient (float x0, float x1, float y); // regenboog in de volgorde van de keten
     void layoutCanvas();
     void setScale (float scale);
     void updateABButtons();
@@ -268,6 +274,7 @@ private:
     void loadPresetFromFile (const PresetManager::Module& module);
     void setPresetName (const juce::String& name);
     static float defaultScale();
+    static float screenFitScale();
 
     VocalRackAudioProcessor& audioProcessor;
     VocalRackLookAndFeel lookAndFeel;
@@ -287,8 +294,14 @@ private:
     std::unique_ptr<juce::FileChooser> fileChooser;
     std::array<juce::TextButton, 2> abButtons;
     juce::TextButton copyButton;
+
+    // Phase flip (Ø) en auto-gain in de kop
+    juce::TextButton phaseButton, autoGainButton;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> phaseAttachment, autoGainAttachment;
+    void updateAutoGainButton();
     LevelMeters levelMeters;
     juce::Rectangle<int> headerArea;
+    juce::Image background;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalRackAudioProcessorEditor)
 };

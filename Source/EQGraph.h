@@ -13,6 +13,7 @@
 //   Dubbelklik          = band aan/uit
 //   Rechtsklik          = menu: filtertype kiezen, aan/uit, reset
 //   Alt-klik            = band terug naar standaard
+//   Shift + slepen      = band solo zolang je vasthoudt (frequenties afscannen)
 class EQGraph : public juce::Component
 {
 public:
@@ -59,6 +60,7 @@ private:
     void showBandMenu (int band);
     void resetBand (int band);
     void drawGrid (juce::Graphics&) const;
+    void drawSoloShade (juce::Graphics&, int band) const;
     double sampleRateForDisplay() const;
 
     static void setParam (juce::RangedAudioParameter* param, float realValue);
@@ -86,6 +88,9 @@ private:
     std::vector<float> spectrumDb = std::vector<float> ((size_t) fftSize / 2, -120.0f);
     int ringPos = 0;
     int hovered = -1, selected = 2, dragging = -1;
+    int soloBand = -1;                       // laatst bekende solo (voor het tekenen)
+    bool soloHeld = false;                   // shift-slepen: tijdelijke solo
+    int soloBeforeHold = -1;                 // terugzetten na het loslaten
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EQGraph)
 };

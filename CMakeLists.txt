@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Werkt op macOS 11 (Big Sur) en nieuwer, Intel en Apple Silicon
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimale macOS-versie")
 
-project(VocalRack VERSION 0.1.3 LANGUAGES C CXX)
+project(VocalRack VERSION 0.1.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -48,6 +48,13 @@ juce_add_plugin(VocalRack
     VST3_CATEGORIES Fx Dynamics EQ Reverb Delay
     COPY_PLUGIN_AFTER_BUILD TRUE)           # zet hem na het bouwen meteen in je Plug-Ins map
 
+# Eigen artwork (ox.svg, dragon.svg) als binary data, zodat de plugin het
+# zonder losse bestanden kan tekenen. De header heet BinaryData.h.
+juce_add_binary_data(VocalRackArt
+    SOURCES
+        art/ox.svg
+        art/dragon.svg)
+
 target_sources(VocalRack
     PRIVATE
         Source/PluginProcessor.cpp
@@ -69,6 +76,7 @@ target_link_libraries(VocalRack
     PRIVATE
         juce::juce_audio_utils
         juce::juce_dsp
+        VocalRackArt
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)

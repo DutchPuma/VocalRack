@@ -9,6 +9,8 @@ namespace ParamIDs
     // In / Out
     inline constexpr const char* inGain   = "inGain";
     inline constexpr const char* outGain  = "outGain";
+    inline constexpr const char* autoGain = "autoGain"; // output even luid houden als de input (eerlijk vergelijken)
+    inline constexpr const char* phaseInv = "phaseInv"; // polariteit omdraaien (Ø)
 
     // EQ: 7 banden, elk met On / Freq / Gain / Q  (IDs: eq1On, eq1Freq, ... eq7Q)
     inline constexpr const char* eqOn = "eqOn";
@@ -96,8 +98,10 @@ inline constexpr float eqDefaultGain[] { 0.0f,   0.0f,   -2.0f,  0.0f,   2.0f,  
 inline constexpr float eqDefaultQ[]    { 0.707f, 0.707f, 1.2f,   1.0f,   1.0f,   0.707f,  0.707f };
 inline constexpr float eqMaxGainDb = 18.0f;
 
-// Filtertypes (zelfde volgorde als VocalEQ::BandType)
-inline const juce::StringArray eqTypeNames { "Low Cut", "Low Shelf", "Bell", "Notch", "Band Pass", "High Shelf", "High Cut" };
+// Filtertypes (zelfde volgorde als VocalEQ::BandType). Het getal bij de cuts is de helling in dB per octaaf.
+// De steile varianten staan achteraan, zodat oude projecten en presets hun type houden.
+inline const juce::StringArray eqTypeNames { "Low Cut 12", "Low Shelf", "Bell", "Notch", "Band Pass", "High Shelf", "High Cut 12",
+                                             "Low Cut 24", "Low Cut 48", "High Cut 24", "High Cut 48" };
 inline constexpr int eqDefaultType[] { 0, 1, 2, 2, 2, 5, 6 };
 
 // Delay-noten (tempo-sync). Waarde = lengte in kwartnoten (beats).
@@ -146,6 +150,8 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     // ---------- In / Out ----------
     addDb (ParamIDs::inGain,  "Input",  -24.0f, 24.0f, 0.0f);
     addDb (ParamIDs::outGain, "Output", -24.0f, 24.0f, 0.0f);
+    addBool (ParamIDs::autoGain, "Auto Gain", false);
+    addBool (ParamIDs::phaseInv, "Phase Invert", false);
 
     // ---------- Noise gate ----------
     addBool (ParamIDs::gtOn, "Gate On", false);

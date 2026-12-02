@@ -58,12 +58,19 @@ public:
     VocalEQ::Settings getEqSettings() const;
     bool isEqOn() const { return isOn (ParamIDs::eqOn); }
 
+    // EQ band solo: -1 = uit, 0..6 = alleen die band horen. Geen parameter, dus niet in presets/automation.
+    void setEqSolo (int band) { eqSoloBand.store (juce::jlimit (-1, VocalEQ::numBands - 1, band)); }
+    int getEqSolo() const { return eqSoloBand.load(); }
+
     // Spectrum-analyzer: audio na de EQ, uitgelezen door de grafiek
     SpectrumFifo spectrumFifo;
 
     // In/Out-meters: hoogste piek sinds de vorige keer uitlezen
     float takeInputPeak()  { return inputPeak.exchange (0.0f); }
     float takeOutputPeak() { return outputPeak.exchange (0.0f); }
+
+    // Auto-gain: hoeveel dB de rack nu bijstelt om even luid te blijven als de input
+    float getAutoGainDb() const { return autoGainDb.load(); }
 
     // Presets en A/B (aanroepen vanuit de UI)
     void applyFactoryPreset (int index);
@@ -77,6 +84,8 @@ private:
     double getHostBpm() const;
 
     VocalEQ eq;
+    EQBandSolo eqSolo;
+    std::atomic<int> eqSoloBand { -1 };
     DeEsser deEsser;
     MultibandCompressor multiband;
     Saturator saturator;
@@ -86,6 +95,12 @@ private:
     VocalReverb reverb;
 
     juce::SmoothedValue<float> inputGain, outputGain;
+    juce::SmoothedValue<float> polarity;    // +1 of -1, kort overvloeien zodat de phase flip niet klikt
+    juce::SmoothedValue<float> autoGain;    // lineaire gain van de auto-gain
+    double inEnergy = 0.0, outEnergy = 0.0; // langzaam gemiddelde luidheid van input en output
+    std::atomic<float> autoGainDb { 0.0f };
+    void updateAutoGain (double inMeanSquare, double outMeanSquare, int numSamples, bool freeze);
+    static double meanSquare (const juce::AudioBuffer<float>&, int numChannels, int numSamples);
     std::atomic<float> inputPeak { 0.0f }, outputPeak { 0.0f };
     juce::ValueTree abSlots[2];
     int abSlot = 0;

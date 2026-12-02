@@ -66,9 +66,9 @@ MultibandGraph::MultibandGraph (VocalRackAudioProcessor& p)
 juce::Colour MultibandGraph::bandColour (int band)
 {
     static const juce::Colour colours[] {
-        juce::Colour (0xffff5a6e), // low  - rood
-        juce::Colour (0xffe86ad6), // mid  - roze
-        juce::Colour (0xff7aa7ff)  // high - blauw
+        juce::Colour (0xffd7263d), // low  - rood
+        juce::Colour (0xffd4af37), // mid  - goud
+        juce::Colour (0xffeeeeee)  // high - wit
     };
     return colours[juce::jlimit (0, 2, band)];
 }
@@ -304,7 +304,7 @@ BandPanel::BandPanel (VocalRackAudioProcessor& p, int bandIndex)
         b.setTooltip (modeTooltip[i]);
         b.setClickingTogglesState (false);
         b.setColour (juce::TextButton::buttonColourId, RackColours::track);
-        b.setColour (juce::TextButton::buttonOnColourId, i == 0 ? juce::Colour (0xffffc93c) : RackColours::text);
+        b.setColour (juce::TextButton::buttonOnColourId, i == 0 ? RackColours::gold : RackColours::text);
         b.setColour (juce::TextButton::textColourOffId, RackColours::textDim);
         b.setColour (juce::TextButton::textColourOnId, juce::Colours::black);
         b.onClick = [this, i] { setMode (i); };
