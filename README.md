@@ -1,3 +1,5 @@
+[**Download en uitleg: dutchpuma.github.io/VocalRack →**](https://dutchpuma.github.io/VocalRack/)
+
 # Vocal Rack
 
 Alles-in-één vocal plugin (VST3 / AU / Standalone), gebouwd met JUCE.

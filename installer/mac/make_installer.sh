@@ -79,7 +79,9 @@ make_component_pkg() { # $1=bron  $2=installatiemap  $3=id-achtervoegsel  $4=ext
   # Niet "verhuizen" naar een andere kopie op de schijf, altijd in de vaste map installeren
   local i=0
   while /usr/libexec/PlistBuddy -c "Print :$i" "$plist" >/dev/null 2>&1; do
-    /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$plist"
+    # pkgbuild laat deze sleutel soms weg; dan moet hij toegevoegd worden
+    /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$plist" 2>/dev/null \
+      || /usr/libexec/PlistBuddy -c "Add :$i:BundleIsRelocatable bool false" "$plist"
     i=$((i + 1))
   done
   pkgbuild --root "$1" \
