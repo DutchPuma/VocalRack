@@ -50,6 +50,9 @@ hoogt de patch met 0.0.1 op; de pre-commit hook (`.githooks/pre-commit` → `scr
 zet de installer, de README en `docs/index.html` meteen gelijk en staget ze. De installer leest de
 versie uit `CMakeLists.txt`, dus je hoeft nergens anders meer aan te komen.
 
+Werk je alleen tekst in dezelfde release bij (zoals de site), dan sla je de bump over met
+`SKIP_VERSION_BUMP=1 git commit ...`. De hook laat de versie dan staan.
+
 Eenmalig aanzetten na een clone:
 
 ```bash
