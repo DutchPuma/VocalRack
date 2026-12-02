@@ -37,11 +37,11 @@ Na het bouwen staat de plugin meteen in `~/Library/Audio/Plug-Ins/` (VST3 en AU)
 ./installer/mac/make_installer.sh
 ```
 
-Je krijgt dan `dist/VocalRack-0.1.0-mac.pkg`. Daarin kiest de gebruiker zelf wat hij installeert: VST3, AU en/of de Standalone-app.
+Je krijgt dan `dist/VocalRack-0.1.3-mac.pkg`. Daarin kiest de gebruiker zelf wat hij installeert: VST3, AU en/of de Standalone-app.
 Zonder Apple Developer-account ($99 per jaar) is de installer niet ondertekend. Anderen openen hem dan met **rechtermuisklik → Open**.
 Met een account zet je `DEV_ID_APP`, `DEV_ID_INSTALLER` en `NOTARY_PROFILE` (zie bovenaan het script). Dan verschijnt er geen waarschuwing.
 
-**Windows (.exe):** bouw de plugin op Windows en open dan `installer/windows/VocalRack.iss` in [Inno Setup](https://jrsoftware.org). Klik op *Compile*. Dat levert `dist/VocalRack-0.1.0-Windows-Setup.exe` op.
+**Windows (.exe):** bouw de plugin op Windows en open dan `installer/windows/VocalRack.iss` in [Inno Setup](https://jrsoftware.org). Klik op *Compile*. Dat levert `dist/VocalRack-0.1.3-Windows-Setup.exe` op.
 
 Nieuwe versie? Pas `VERSION` aan in `CMakeLists.txt`, en voor Windows ook `AppVersion` in het `.iss`-bestand.
 

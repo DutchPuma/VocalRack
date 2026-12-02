@@ -7,7 +7,7 @@
 ;    De installer verschijnt in de map dist\
 
 #define AppName "Vocal Rack"
-#define AppVersion "0.1.0"
+#define AppVersion "0.1.3"
 #define AppPublisher "VocalRack Audio"
 #define Artefacts "..\..\build\VocalRack_artefacts\Release"
 

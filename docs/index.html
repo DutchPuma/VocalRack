@@ -175,15 +175,17 @@
 
 <header class="hero" id="top">
   <div class="wrap">
-    <div class="badge">Versie <b>0.1.0</b> · macOS 11+ · Apple Silicon &amp; Intel</div>
+    <div class="badge">Versie <b>0.1.3</b> · macOS 11+ · Apple Silicon &amp; Intel</div>
     <h1>Je hele vocal-keten<br>in één venster.</h1>
-    <p class="lead">EQ, de-esser, multiband compressor, saturatie, delay en reverb achter elkaar — met één keten, één preset en één A/B. Voor FL Studio en Logic.</p>
+    <p class="lead">Gate, EQ, de-esser, multiband compressor, saturatie, doubler, delay en reverb achter elkaar — met één keten, presets per module en één A/B. Voor FL Studio en Logic.</p>
     <div class="actions">
       <a class="btn primary" href="#download">Download voor macOS</a>
       <a class="btn" href="https://github.com/DutchPuma/VocalRack">Broncode op GitHub</a>
     </div>
     <ul class="chain">
       <li class="key">Input</li>
+      <li>→</li>
+      <li>Gate</li>
       <li>→</li>
       <li>EQ</li>
       <li>→</li>
@@ -192,6 +194,8 @@
       <li>Multiband</li>
       <li>→</li>
       <li>Saturatie</li>
+      <li>→</li>
+      <li>Doubler</li>
       <li>→</li>
       <li>Delay</li>
       <li>→</li>
@@ -210,8 +214,8 @@
     <div class="grid">
       <div class="card">
         <h3>macOS — installer</h3>
-        <div class="file">VocalRack-0.1.0-mac.pkg<br>Universal: Apple Silicon + Intel</div>
-        <a class="btn primary" href="https://github.com/DutchPuma/VocalRack/releases/latest">Download .pkg</a>
+        <div class="file">VocalRack-0.1.3-mac.pkg<br>Universal: Apple Silicon + Intel</div>
+        <a class="btn primary" href="https://github.com/DutchPuma/VocalRack/releases/download/v0.1.3/VocalRack-0.1.3-mac.pkg">Download .pkg</a>
         <p class="note">macOS 11 Big Sur of nieuwer. Bevat VST3, AU en Standalone.</p>
       </div>
 
@@ -241,6 +245,11 @@
         </thead>
         <tbody>
           <tr>
+            <td>Gate</td>
+            <td>Threshold, Range en Release met een GR-meter. Haalt ademhaling, koptelefoon-lek en ruis tussen je zinnen weg.</td>
+            <td>Zet Threshold net boven de ruis, in een stil stuk. Range 20 dB klinkt natuurlijk, 60 dB is helemaal stil. Staat standaard uit.</td>
+          </tr>
+          <tr>
             <td>EQ</td>
             <td>Zeven banden met HP/LP, low, low-mid, mid, high-mid en high shelf + een I/O-band. Knoppen of faders, met een live spectrum achter de curve.</td>
             <td>Low Cut rond 80–120 Hz, Bell rond 250–400 Hz iets omlaag. Slepen = frequentie en gain, scrollen = Q, dubbelklik = band aan/uit.</td>
@@ -261,6 +270,11 @@
             <td>Tape is rond en zacht, Tube warmer. Werkt met 2× oversampling. Staat standaard uit.</td>
           </tr>
           <tr>
+            <td>Doubler</td>
+            <td>Amount, Width en Detune: twee licht verschoven kopieën links en rechts, de echte stem blijft in het midden.</td>
+            <td>Amount bepaalt hoeveel van de dubbel meedoet, Detune hoeveel de kopieën zweven. Staat standaard uit.</td>
+          </tr>
+          <tr>
             <td>Delay</td>
             <td>Time of Note, met Sync op het tempo van je project, feedback, high cut, ping-pong en level als send.</td>
             <td>Duck maakt de echo’s zachter terwijl je zingt; in de pauzes komen ze terug.</td>
@@ -274,7 +288,9 @@
       </table>
     </div>
 
-    <p class="muted" style="margin-top:22px">In de header: <strong>Preset…</strong> voor een startpunt (Rap Lead, R&amp;B Lead, Podcast / Spraak, Backing Vocals, Lo-Fi Telefoon), <strong>A / B</strong> om twee instellingen te vergelijken, <strong>A &gt; B</strong> om de huidige naar de andere te kopiëren, en IN/OUT-meters met een rood lampje boven 0 dB.</p>
+    <p class="muted" style="margin-top:22px">In de header: <strong>Preset…</strong> voor een startpunt (Rap Lead, R&amp;B Lead, Podcast / Spraak, Backing Vocals, Lo-Fi Telefoon, Melodic Trap, Airy Pop, Opname schoonmaken), <strong>A / B</strong> om twee instellingen te vergelijken, <strong>A &gt; B</strong> om de huidige naar de andere te kopiëren, en IN/OUT-meters met een rood lampje boven 0 dB. A en B worden in je project bewaard.</p>
+
+    <p class="muted">Elke module heeft ook zijn eigen <strong>PRESETS</strong>-knop: fabriekspresets, je eigen presets, <em>Opslaan als…</em>, <em>Laden uit bestand…</em> en <em>Presets-map openen</em>. Een modulepreset bewaart alleen die module. Je presets staan in <code>~/Library/Application Support/VocalRack/Presets</code>: <code>.vrpreset</code> voor de hele rack, <code>.vrmod</code> per module.</p>
   </div>
 </section>
 
@@ -341,7 +357,7 @@
 
 <footer>
   <div class="wrap">
-    <p>Vocal Rack 0.1.0 · gebouwd met <a href="https://juce.com">JUCE</a> · <a href="https://github.com/DutchPuma/VocalRack">GitHub</a></p>
+    <p>Vocal Rack 0.1.3 · gebouwd met <a href="https://juce.com">JUCE</a> · <a href="https://github.com/DutchPuma/VocalRack">GitHub</a></p>
   </div>
 </footer>
 
