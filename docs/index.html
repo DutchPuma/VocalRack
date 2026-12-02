@@ -226,7 +226,7 @@
 <section id="abonnement">
   <div class="wrap">
     <h2>Eén abonnement, allebei de plugins</h2>
-    <p class="muted">Vocal Rack en SoloRender zitten in hetzelfde abonnement. Je krijgt één licentiesleutel die in beide plugins werkt, en de installers staan in je account. Opzeggen kan maandelijks.</p>
+    <p class="muted">Vocal Rack en SoloRender zitten in hetzelfde abonnement. Straks krijg je één licentie die in beide plugins werkt, en staan de installers in je account. Opzeggen kan maandelijks.</p>
 
     <div class="plans">
       <div class="plan">
@@ -237,7 +237,7 @@
           <li>Vocal Rack: VST3, AU en Standalone</li>
           <li>SoloRender: VST3 en AU</li>
           <li>Alle updates zolang je lid bent</li>
-          <li>Eén licentiesleutel voor je Mac</li>
+          <li>Eén abonnement voor je Mac</li>
         </ul>
         <a class="btn primary" data-checkout="monthly" href="#abonnement">Maandelijks afsluiten</a>
       </div>
@@ -251,13 +251,14 @@
           <li>Alles uit het maandabonnement</li>
           <li>Een jaar lang updates en nieuwe versies</li>
           <li>Prijs vast voor dat jaar</li>
-          <li>Eén licentiesleutel voor je Mac</li>
+          <li>Eén abonnement voor je Mac</li>
         </ul>
         <a class="btn primary" data-checkout="yearly" href="#abonnement">Jaarlijks afsluiten</a>
       </div>
     </div>
 
-    <p class="fine">Prijzen zijn inclusief btw. Betaling, facturen en opzeggen lopen via Lemon Squeezy. Je abonnement loopt door tot je opzegt; de plugin blijft daarna werken tot het eind van de betaalde periode.</p>
+    <p class="fine">Prijzen zijn inclusief btw. Betaling, facturen en opzeggen lopen via Lemon Squeezy. Je abonnement loopt door tot je opzegt.</p>
+    <p class="fine" id="checkout-note">De abonnementen gaan binnenkort open. Laat je e-mail achter via GitHub, dan krijg je bericht zodra de checkout live is.</p>
   </div>
 </section>
 
@@ -278,7 +279,7 @@
         <h3>Al geabonneerd?</h3>
         <div class="file">Installers en licentiesleutel</div>
         <a class="btn" data-portal="1" href="#abonnement">Naar je account</a>
-        <p class="note">Daar staat de nieuwste installer, je sleutel en je facturen. Sleutel kwijt? In de plugin klik je op <strong>Licentie</strong> om hem opnieuw te activeren.</p>
+        <p class="note">Daar staat de nieuwste installer, je sleutel en je facturen.</p>
       </div>
     </div>
 
@@ -405,12 +406,12 @@
 
     <details>
       <summary>Wat kost het?</summary>
-      <p>€ 1,99 per maand of € 19,99 per jaar, inclusief btw, voor Vocal Rack én SoloRender samen. Je betaalt via Lemon Squeezy en kunt maandelijks opzeggen. De plugin werkt daarna tot het einde van de betaalde periode.</p>
+      <p>€ 1,99 per maand of € 19,99 per jaar, inclusief btw, voor Vocal Rack én SoloRender samen. Je betaalt via Lemon Squeezy en kunt maandelijks opzeggen.</p>
     </details>
 
     <details>
       <summary>Waar staan mijn presets en instellingen?</summary>
-      <p>De plugin bewaart ze in je project, zoals elke plugin. De venstergrootte wordt ook in je project onthouden. Je licentiesleutel staat in <code>~/Library/Application Support/VocalRack/license.txt</code>, niet in je project.</p>
+      <p>De plugin bewaart ze in je project, zoals elke plugin. De venstergrootte wordt ook in je project onthouden.</p>
     </details>
   </div>
 </section>
@@ -421,8 +422,6 @@
   </div>
 </footer>
 
-<p class="fine" id="checkout-note" hidden>De abonnementen gaan binnenkort open. Laat je e-mail achter via GitHub, dan krijg je bericht zodra de checkout live is.</p>
-
 <script>
   // Lemon Squeezy: zet hier de checkout-links van de twee varianten en de account-URL.
   // Zolang ze leeg zijn, blijven de knoppen op deze pagina staan en verschijnt de melding hierboven.
@@ -431,7 +430,7 @@
   const note = document.getElementById("checkout-note");
   const links = document.querySelectorAll("[data-checkout]");
   const ready = CHECKOUT.monthly && CHECKOUT.yearly;
-  if (!ready && note) note.hidden = false;
+  if (ready && note) note.hidden = true;
   links.forEach(function (el) {
     if (ready) el.href = CHECKOUT[el.dataset.checkout];
     else el.setAttribute("aria-disabled", "true");
