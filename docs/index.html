@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vocal Rack — alles-in-één vocal plugin voor FL Studio en Logic</title>
+<meta name="description" content="Vocal Rack: één venster met EQ, de-esser, multiband compressor, saturatie, delay en reverb. VST3, AU en Standalone voor macOS, gebouwd met JUCE.">
+<style>
+  :root{
+    --bg:#0b0a0d;
+    --bg2:#131118;
+    --panel:#17141d;
+    --line:#2a2532;
+    --text:#efeaf3;
+    --muted:#a79fb3;
+    --accent:#ffb35c;
+    --accent2:#c78bff;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent)}
+  h1,h2,h3{line-height:1.2;margin:0 0 .5em}
+  h1{font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.02em}
+  h2{font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.01em}
+  h3{font-size:1.05rem}
+  p{margin:0 0 1em}
+  .wrap{width:100%;max-width:1060px;margin:0 auto;padding:0 22px}
+  .muted{color:var(--muted)}
+
+  /* nav */
+  nav{
+    position:sticky;top:0;z-index:20;
+    background:rgba(11,10,13,.86);
+    backdrop-filter:saturate(150%) blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  nav .wrap{display:flex;align-items:center;gap:18px;height:60px}
+  .brand{font-weight:700;letter-spacing:-.01em;color:var(--text);text-decoration:none;font-size:1.05rem}
+  .brand span{color:var(--accent)}
+  nav .links{margin-left:auto;display:flex;gap:18px}
+  nav .links a{color:var(--muted);text-decoration:none;font-size:.92rem}
+  nav .links a:hover{color:var(--text)}
+  @media(max-width:640px){
+    nav .links{gap:12px}
+    nav .links a{font-size:.85rem}
+  }
+
+  /* hero */
+  header.hero{padding:76px 0 46px;background:
+    radial-gradient(900px 420px at 18% -10%, rgba(255,179,92,.16), transparent 65%),
+    radial-gradient(700px 380px at 92% 0%, rgba(199,139,255,.16), transparent 60%);
+  }
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:5px 12px;border:1px solid var(--line);border-radius:999px;
+    background:var(--panel);color:var(--muted);
+    font-size:.82rem;letter-spacing:.02em;margin-bottom:22px;
+  }
+  .badge b{color:var(--accent);font-weight:600}
+  .hero p.lead{font-size:clamp(1.02rem,2vw,1.17rem);color:var(--muted);max-width:44ch}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 0}
+  .btn{
+    display:inline-block;padding:12px 20px;border-radius:11px;
+    font-weight:600;text-decoration:none;border:1px solid var(--line);
+    background:var(--panel);color:var(--text);transition:.15s;
+  }
+  .btn:hover{transform:translateY(-1px);border-color:#413a4c}
+  .btn.primary{
+    background:linear-gradient(180deg,#ffc172,#ffa33d);
+    color:#241500;border-color:#ffb35c;
+  }
+  .btn.primary:hover{box-shadow:0 10px 26px -12px rgba(255,163,61,.8)}
+
+  /* chain */
+  .chain{display:flex;flex-wrap:wrap;gap:8px;margin:34px 0 6px;padding:0;list-style:none}
+  .chain li{
+    padding:7px 12px;border-radius:9px;border:1px solid var(--line);
+    background:var(--bg2);font-size:.85rem;color:var(--muted);white-space:nowrap;
+  }
+  .chain li.key{color:var(--text);border-color:#3a3346}
+
+  /* sections */
+  section{padding:64px 0;border-top:1px solid var(--line)}
+  section:first-of-type{border-top:0}
+  section[id],header[id]{scroll-margin-top:74px}
+
+  /* cards */
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+  .card{
+    min-width:0;
+    padding:24px;border:1px solid var(--line);border-radius:16px;
+    background:linear-gradient(180deg,var(--panel),#141119);
+  }
+  .card h3{margin-bottom:6px}
+  .card .file{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:.82rem;color:var(--muted);
+    overflow-wrap:anywhere;margin-bottom:16px;
+  }
+  .card .note{font-size:.88rem;color:var(--muted);margin:14px 0 0}
+  .warning{
+    margin-top:22px;padding:16px 18px;border-radius:13px;
+    border:1px solid #4a3a22;background:#1d1710;color:#f0dcc0;font-size:.92rem;
+  }
+  .warning strong{color:#ffc779}
+
+  /* table */
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+  table{width:100%;border-collapse:collapse;font-size:.94rem}
+  th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg2);color:var(--muted);font-weight:600;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td:first-child{color:var(--text);font-weight:600;white-space:nowrap}
+
+  /* steps */
+  ol.steps{list-style:none;counter-reset:s;margin:0;padding:0}
+  ol.steps li{
+    counter-increment:s;position:relative;
+    padding:0 0 22px 46px;min-width:0;
+  }
+  ol.steps li::before{
+    content:counter(s);
+    position:absolute;left:0;top:0;
+    width:30px;height:30px;border-radius:9px;
+    display:grid;place-items:center;
+    background:var(--bg2);border:1px solid var(--line);
+    color:var(--accent);font-size:.9rem;font-weight:700;
+  }
+  ol.steps li:last-child{padding-bottom:0}
+  code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:.88em;background:#1e1a26;border:1px solid var(--line);
+    border-radius:6px;padding:.12em .4em;
+  }
+  pre{
+    max-width:100%;overflow-x:auto;margin:.4em 0 0;
+    padding:12px 14px;border:1px solid var(--line);border-radius:10px;
+    background:#151219;font-size:.85rem;line-height:1.6;
+  }
+  pre code{background:none;border:0;padding:0;font-size:1em}
+
+  /* faq */
+  details{border:1px solid var(--line);border-radius:13px;background:var(--bg2);padding:0 18px;margin:0 0 10px}
+  details summary{cursor:pointer;padding:16px 0;font-weight:600;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details summary::after{content:"+";float:right;color:var(--accent);font-weight:700}
+  details[open] summary::after{content:"–"}
+  details p{margin:0 0 16px;color:var(--muted);font-size:.94rem}
+
+  footer{padding:40px 0 60px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}
+  footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">Vocal<span>Rack</span></a>
+    <div class="links">
+      <a href="#download">Download</a>
+      <a href="#modules">Modules</a>
+      <a href="#installeren">Installeren</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="badge">Versie <b>0.1.0</b> · macOS 11+ · Apple Silicon &amp; Intel</div>
+    <h1>Je hele vocal-keten<br>in één venster.</h1>
+    <p class="lead">EQ, de-esser, multiband compressor, saturatie, delay en reverb achter elkaar — met één keten, één preset en één A/B. Voor FL Studio en Logic.</p>
+    <div class="actions">
+      <a class="btn primary" href="#download">Download voor macOS</a>
+      <a class="btn" href="https://github.com/DutchPuma/VocalRack">Broncode op GitHub</a>
+    </div>
+    <ul class="chain">
+      <li class="key">Input</li>
+      <li>→</li>
+      <li>EQ</li>
+      <li>→</li>
+      <li>De-Esser</li>
+      <li>→</li>
+      <li>Multiband</li>
+      <li>→</li>
+      <li>Saturatie</li>
+      <li>→</li>
+      <li>Delay</li>
+      <li>→</li>
+      <li>Reverb</li>
+      <li>→</li>
+      <li class="key">Output</li>
+    </ul>
+  </div>
+</header>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Download</h2>
+    <p class="muted">Eén installer voor de VST3, de AU en de Standalone-app. Je kiest bij de installatie zelf wat je meeneemt.</p>
+
+    <div class="grid">
+      <div class="card">
+        <h3>macOS — installer</h3>
+        <div class="file">VocalRack-0.1.0-mac.pkg<br>Universal: Apple Silicon + Intel</div>
+        <a class="btn primary" href="https://github.com/DutchPuma/VocalRack/releases/latest">Download .pkg</a>
+        <p class="note">macOS 11 Big Sur of nieuwer. Bevat VST3, AU en Standalone.</p>
+      </div>
+
+      <div class="card">
+        <h3>Broncode</h3>
+        <div class="file">CMakeLists.txt · Source/ · installer/</div>
+        <a class="btn" href="https://github.com/DutchPuma/VocalRack">Naar de repository</a>
+        <p class="note">Bouwen met CMake en JUCE: <code>./build.sh</code> voor jezelf, <code>./build.sh --release</code> voor delen.</p>
+      </div>
+    </div>
+
+    <div class="warning">
+      <strong>Niet ondertekend.</strong> Deze build heeft nog geen Apple Developer-certificaat. macOS waarschuwt de eerste keer dat je de installer opent: <strong>rechtsklik op het bestand → Open</strong>, of ga naar Systeeminstellingen → Privacy en beveiliging → <em>Toch openen</em>.
+    </div>
+  </div>
+</section>
+
+<section id="modules">
+  <div class="wrap">
+    <h2>Wat zit erin</h2>
+    <p class="muted">Elke module heeft rechtsboven een aan/uit-schakelaar. Dubbelklik op een knop om hem terug te zetten naar de standaardwaarde.</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Module</th><th>Wat het doet</th><th>Tip</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>EQ</td>
+            <td>Zeven banden met HP/LP, low, low-mid, mid, high-mid en high shelf + een I/O-band. Knoppen of faders, met een live spectrum achter de curve.</td>
+            <td>Low Cut rond 80–120 Hz, Bell rond 250–400 Hz iets omlaag. Slepen = frequentie en gain, scrollen = Q, dubbelklik = band aan/uit.</td>
+          </tr>
+          <tr>
+            <td>De-Esser</td>
+            <td>Haalt de scherpte uit “s”-klanken met Freq, Threshold en Range.</td>
+            <td>Listen aan en Freq draaien tot je vooral de “s” hoort. Daarna Listen uit en Threshold verlagen tot de meter 3–6 dB aangeeft.</td>
+          </tr>
+          <tr>
+            <td>Multiband</td>
+            <td>Drie bands, ingedeeld als de Fruity Multiband Compressor: eigen begin en eind per band, plus threshold, ratio, knee, attack, release en gain.</td>
+            <td>Banden mogen overlappen of een gat laten. Mix = parallelle compressie.</td>
+          </tr>
+          <tr>
+            <td>Saturatie</td>
+            <td>Tape of Tube, met drive, tone en mix. Auto-gain houdt het zachte deel even luid.</td>
+            <td>Tape is rond en zacht, Tube warmer. Werkt met 2× oversampling. Staat standaard uit.</td>
+          </tr>
+          <tr>
+            <td>Delay</td>
+            <td>Time of Note, met Sync op het tempo van je project, feedback, high cut, ping-pong en level als send.</td>
+            <td>Duck maakt de echo’s zachter terwijl je zingt; in de pauzes komen ze terug.</td>
+          </tr>
+          <tr>
+            <td>Reverb</td>
+            <td>Pre-delay, size, damping, width, low cut en level.</td>
+            <td>Pre-delay 20–40 ms houdt de stem vooraan. Low cut haalt de modder uit de galm.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="muted" style="margin-top:22px">In de header: <strong>Preset…</strong> voor een startpunt (Rap Lead, R&amp;B Lead, Podcast / Spraak, Backing Vocals, Lo-Fi Telefoon), <strong>A / B</strong> om twee instellingen te vergelijken, <strong>A &gt; B</strong> om de huidige naar de andere te kopiëren, en IN/OUT-meters met een rood lampje boven 0 dB.</p>
+  </div>
+</section>
+
+<section id="installeren">
+  <div class="wrap">
+    <h2>Installeren</h2>
+
+    <ol class="steps">
+      <li>
+        <h3>Download en open de installer</h3>
+        <p class="muted">Rechtsklik op het <code>.pkg</code>-bestand en kies <strong>Open</strong>. Kies daarna welke onderdelen je wil: VST3, AU en/of de Standalone-app.</p>
+      </li>
+      <li>
+        <h3>FL Studio</h3>
+        <p class="muted">Options → Manage plugins → <strong>Find more plugins</strong> (scan). Daarna staat <em>Vocal Rack</em> tussen je effecten.</p>
+      </li>
+      <li>
+        <h3>Logic</h3>
+        <p class="muted">De AU-versie werkt direct in Logic. Zie je hem niet?</p>
+        <pre><code>killall -9 AudioComponentRegistrar</code></pre>
+        <p class="muted" style="margin-top:10px">Daarna Logic opnieuw starten.</p>
+      </li>
+      <li>
+        <h3>Zelf bouwen (optioneel)</h3>
+        <p class="muted">Heb je Xcode Command Line Tools en CMake? Dan bouw je zelf:</p>
+        <pre><code>./build.sh            # snel, voor deze Mac
+./build.sh --release   # Apple Silicon + Intel, voor delen</code></pre>
+        <p class="muted" style="margin-top:10px">Het script gebruikt je JUCE-map in <code>~/JUCE</code>. Staat JUCE ergens anders: <code>./build.sh /pad/naar/JUCE</code>.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Vragen</h2>
+
+    <details>
+      <summary>Waarom waarschuwt macOS bij de installer?</summary>
+      <p>De build is niet ondertekend met een Apple Developer-certificaat. Rechtsklik op het bestand → <strong>Open</strong>, of ga naar Systeeminstellingen → Privacy en beveiliging → <em>Toch openen</em>. Daarna start hij normaal.</p>
+    </details>
+
+    <details>
+      <summary>Werkt het ook op Windows?</summary>
+      <p>De code is niet Mac-specifiek en er staat een Inno Setup-script klaar, maar er is nog geen Windows-build of installer gemaakt. Op Windows bouw je met Visual Studio 2022 en CMake.</p>
+    </details>
+
+    <details>
+      <summary>Welke macOS-versie heb ik nodig?</summary>
+      <p>macOS 11 Big Sur of nieuwer, op Apple Silicon en Intel. De installer is universeel, dus één download voor beide.</p>
+    </details>
+
+    <details>
+      <summary>Hoe test ik de plugin zoals een DAW dat doet?</summary>
+      <p>Met <code>./test_pluginval.sh</code>. Dat test laden, parameters, state opslaan en laden, samplerates en blokgroottes. Pas als alles <em>GESLAAGD</em> is, deel je een build.</p>
+    </details>
+
+    <details>
+      <summary>Waar staan mijn presets en instellingen?</summary>
+      <p>De plugin bewaart ze in je project, zoals elke plugin. De venstergrootte wordt ook in je project onthouden.</p>
+    </details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Vocal Rack 0.1.0 · gebouwd met <a href="https://juce.com">JUCE</a> · <a href="https://github.com/DutchPuma/VocalRack">GitHub</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
