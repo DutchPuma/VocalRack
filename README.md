@@ -43,7 +43,29 @@ Met een account zet je `DEV_ID_APP`, `DEV_ID_INSTALLER` en `NOTARY_PROFILE` (zie
 
 **Windows (.exe):** bouw de plugin op Windows en open dan `installer/windows/VocalRack.iss` in [Inno Setup](https://jrsoftware.org). Klik op *Compile*. Dat levert `dist/VocalRack-0.1.3-Windows-Setup.exe` op.
 
-Nieuwe versie? Pas `VERSION` aan in `CMakeLists.txt`, en voor Windows ook `AppVersion` in het `.iss`-bestand.
+## Versie
+
+De versie staat op één plek: de `project(...VERSION...)`-regel in `CMakeLists.txt`. Elke commit
+hoogt de patch met 0.0.1 op; de pre-commit hook (`.githooks/pre-commit` → `scripts/version.sh --bump`)
+zet de installer, de README en `docs/index.html` meteen gelijk en staget ze. De installer leest de
+versie uit `CMakeLists.txt`, dus je hoeft nergens anders meer aan te komen.
+
+Eenmalig aanzetten na een clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Zelf een versie zetten, of alleen controleren of alles gelijk staat:
+
+```bash
+./scripts/version.sh --set 0.2.0
+./scripts/version.sh
+```
+
+Een commit zonder ophogen (bijvoorbeeld voor deze tooling zelf, of een merge):
+`SKIP_VERSION_BUMP=1 git commit -m "..."`. De hook slaat ook vanzelf over als er alleen
+versiebestanden in de commit zitten, zodat een handmatige bump niet dubbel telt.
 
 ## Testen voor je deelt
 

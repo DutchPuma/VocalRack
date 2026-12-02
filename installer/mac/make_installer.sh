@@ -17,7 +17,7 @@ cd "$ROOT"
 NAME="Vocal Rack"
 BUNDLE_ID="com.vocalrack.vocalrack"
 VERSION="$(sed -n 's/^project(VocalRack VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)"
-VERSION="${VERSION:-0.1.0}"
+[ -n "$VERSION" ] || { echo "Geen versie gevonden in CMakeLists.txt" >&2; exit 1; }
 # Zelfde bouwmap als build.sh (buiten een pad met een ' erin)
 BUILD_DIR="build"
 case "$PWD" in
