@@ -18,6 +18,8 @@ namespace RackColours
     inline const juce::Colour delay   { 0xff81c784 };
     inline const juce::Colour reverb  { 0xff4db6ac };
     inline const juce::Colour saturation { 0xffff8a65 };
+    inline const juce::Colour gate    { 0xff90a4ae };
+    inline const juce::Colour doubler { 0xfff06292 };
     inline const juce::Colour io      { 0xffd0d4dc };
     inline const juce::Colour meter   { 0xffff7043 };
     inline const juce::Colour faceplate { 0xff24272d };

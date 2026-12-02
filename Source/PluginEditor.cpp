@@ -56,7 +56,10 @@ void ParamControl::resized()
     {
         case Kind::combo:  combo.setBounds (r.withSizeKeepingCentre (juce::jmin (r.getWidth() - 6, 110), 24)); break;
         case Kind::toggle: toggle.setBounds (r.withSizeKeepingCentre (r.getWidth(), 26)); break;
-        case Kind::knob:   slider.setBounds (r); break;
+        case Kind::knob:
+            slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, juce::jmin (80, r.getWidth()), 18);
+            slider.setBounds (r);
+            break;
     }
 }
 
@@ -227,6 +230,9 @@ VocalRackAudioProcessorEditor::VocalRackAudioProcessorEditor (VocalRackAudioProc
       eqFaders (p.apvts),
       eqPanel (p.apvts, eqGraph, eqStrip, eqFaders),
       multibandPanel (p),
+      gateSection (p.apvts, "Gate", ParamIDs::gtOn,
+                   { ParamIDs::gtThresh, ParamIDs::gtRange, ParamIDs::gtRelease, "" },
+                   2, RackColours::gate),
       eqSection (p.apvts, "EQ", ParamIDs::eqOn, juce::StringArray(), 1, RackColours::eq),
       compSection (p.apvts, "Multiband Compressor", ParamIDs::mbOn, juce::StringArray(), 1, RackColours::comp),
       deEssSection (p.apvts, "De-Esser", ParamIDs::deOn,
@@ -236,14 +242,19 @@ VocalRackAudioProcessorEditor::VocalRackAudioProcessorEditor (VocalRackAudioProc
                   { ParamIDs::satType, ParamIDs::satDrive, ParamIDs::satTone,
                     ParamIDs::satMix, ParamIDs::satOut, "" },
                   3, RackColours::saturation),
+      doublerSection (p.apvts, "Doubler", ParamIDs::dbOn,
+                      { ParamIDs::dbAmount, ParamIDs::dbWidth, ParamIDs::dbDetune, "" },
+                      2, RackColours::doubler),
       delaySection (p.apvts, "Delay", ParamIDs::dlOn,
-                    { ParamIDs::dlTime, ParamIDs::dlDivision, ParamIDs::dlSync, ParamIDs::dlPingPong,
-                      ParamIDs::dlFeedback, ParamIDs::dlHighCut, ParamIDs::dlLevel, ParamIDs::dlDuck },
-                    4, RackColours::delay),
+                    { ParamIDs::dlTime, ParamIDs::dlDivision, ParamIDs::dlSync,
+                      ParamIDs::dlPingPong, ParamIDs::dlFeedback, ParamIDs::dlHighCut,
+                      ParamIDs::dlLevel, ParamIDs::dlDuck, "" },
+                    3, RackColours::delay),
       reverbSection (p.apvts, "Reverb", ParamIDs::rvOn,
-                     { ParamIDs::rvPreDelay, ParamIDs::rvSize, ParamIDs::rvDamping, ParamIDs::rvWidth,
-                       ParamIDs::rvLowCut, ParamIDs::rvLevel, ParamIDs::rvDuck, "" },
-                     4, RackColours::reverb),
+                     { ParamIDs::rvPreDelay, ParamIDs::rvSize, ParamIDs::rvDamping,
+                       ParamIDs::rvWidth, ParamIDs::rvLowCut, ParamIDs::rvLevel,
+                       ParamIDs::rvDuck, "", "" },
+                     3, RackColours::reverb),
       levelMeters (p)
 {
     setLookAndFeel (&lookAndFeel);
@@ -251,8 +262,9 @@ VocalRackAudioProcessorEditor::VocalRackAudioProcessorEditor (VocalRackAudioProc
     eqSection.setContent (eqPanel);
     compSection.setContent (multibandPanel, true);
     deEssSection.addMeter ("GR", [this] { return audioProcessor.getDeEssReduction(); });
+    gateSection.addMeter ("GR", [this] { return audioProcessor.getGateReduction(); });
 
-    for (auto* s : { &eqSection, &compSection, &deEssSection, &satSection, &delaySection, &reverbSection })
+    for (auto* s : { &gateSection, &eqSection, &compSection, &deEssSection, &satSection, &doublerSection, &delaySection, &reverbSection })
         canvas.addAndMakeVisible (s);
 
     // Presets
@@ -263,7 +275,11 @@ VocalRackAudioProcessorEditor::VocalRackAudioProcessorEditor (VocalRackAudioProc
     {
         const int idx = presetBox.getSelectedId() - 1;
         if (idx >= 0)
+        {
             audioProcessor.applyFactoryPreset (idx);
+            // Naam laten staan, maar niets "geselecteerd": zo kun je dezelfde preset nog eens kiezen
+            presetBox.setText ("Preset: " + Presets::names()[idx], juce::dontSendNotification);
+        }
     };
     canvas.addAndMakeVisible (presetBox);
 
@@ -414,22 +430,24 @@ void VocalRackAudioProcessorEditor::layoutCanvas()
     const int total = r.getHeight();
 
     // Rij 1: EQ (grafiek + channel strip)
-    eqSection.setBounds (r.removeFromTop (juce::roundToInt ((float) total * 0.38f)).reduced (5));
+    eqSection.setBounds (r.removeFromTop (juce::roundToInt ((float) total * 0.34f)).reduced (5));
 
     // Rij 2: Multiband compressor over de volle breedte
-    compSection.setBounds (r.removeFromTop (juce::roundToInt ((float) total * 0.33f)).reduced (5));
+    compSection.setBounds (r.removeFromTop (juce::roundToInt ((float) total * 0.30f)).reduced (5));
 
-    // Rij 3: De-Esser | Saturation | Delay | Reverb
+    // Rij 3: Gate | De-Esser | Saturation | Doubler | Delay | Reverb
     const int w = r.getWidth();
-    deEssSection.setBounds (r.removeFromLeft (juce::roundToInt ((float) w * 0.19f)).reduced (5));
-    satSection.setBounds (r.removeFromLeft (juce::roundToInt ((float) w * 0.21f)).reduced (5));
-    delaySection.setBounds (r.removeFromLeft (juce::roundToInt ((float) w * 0.31f)).reduced (5));
+    gateSection.setBounds (r.removeFromLeft (juce::roundToInt ((float) w * 0.158f)).reduced (5));
+    deEssSection.setBounds (r.removeFromLeft (juce::roundToInt ((float) w * 0.158f)).reduced (5));
+    satSection.setBounds (r.removeFromLeft (juce::roundToInt ((float) w * 0.183f)).reduced (5));
+    doublerSection.setBounds (r.removeFromLeft (juce::roundToInt ((float) w * 0.129f)).reduced (5));
+    delaySection.setBounds (r.removeFromLeft (juce::roundToInt ((float) w * 0.183f)).reduced (5));
     reverbSection.setBounds (r.reduced (5));
 }
 
 void VocalRackAudioProcessorEditor::timerCallback()
 {
-    for (auto* s : { &eqSection, &compSection, &deEssSection, &satSection, &delaySection, &reverbSection })
+    for (auto* s : { &gateSection, &eqSection, &compSection, &deEssSection, &satSection, &doublerSection, &delaySection, &reverbSection })
         s->refresh();
 
     levelMeters.refresh();

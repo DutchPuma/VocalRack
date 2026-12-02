@@ -25,14 +25,14 @@ public:
             spec.numChannels, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true);
         oversampling->initProcessing (spec.maximumBlockSize);
 
-        dryBuffer.setSize ((int) spec.numChannels, (int) spec.maximumBlockSize, false, true, true);
-
-        driveGain.reset (sampleRate * 2.0, 0.05);
-        mix.reset (sampleRate, 0.05);
+        // Alles hieronder draait op de dubbele samplerate
+        const double osRate = sampleRate * 2.0;
+        driveGain.reset (osRate, 0.05);
+        mix.reset (osRate, 0.05);
         outGain.reset (sampleRate, 0.05);
 
         // DC-blocker (Tube maakt een beetje DC door de asymmetrie)
-        dcCoeff = 1.0f - (juce::MathConstants<float>::twoPi * 10.0f / (float) sampleRate);
+        dcCoeff = 1.0f - (juce::MathConstants<float>::twoPi * 10.0f / (float) osRate);
 
         reset();
     }
@@ -47,6 +47,9 @@ public:
         dcY.fill (0.0f);
     }
 
+    // Vertraging van de oversampling (in samples), voor de latency van de plugin
+    float getLatencySamples() const { return oversampling != nullptr ? oversampling->getLatencyInSamples() : 0.0f; }
+
     void setParameters (Type newType, float driveDb, float toneHz, float mixPct, float outDb)
     {
         type = newType;
@@ -54,21 +57,18 @@ public:
         mix.setTargetValue (juce::jlimit (0.0f, 1.0f, mixPct * 0.01f));
         outGain.setTargetValue (juce::Decibels::decibelsToGain (outDb));
 
+        const double osRate = sampleRate * 2.0;
         const float fc = juce::jlimit (500.0f, (float) sampleRate * 0.45f, toneHz);
-        toneCoeff = 1.0f - std::exp (-juce::MathConstants<float>::twoPi * fc / (float) sampleRate);
+        toneCoeff = 1.0f - std::exp (-juce::MathConstants<float>::twoPi * fc / (float) osRate);
     }
 
     void process (juce::AudioBuffer<float>& buffer)
     {
-        const int chans = juce::jmin (buffer.getNumChannels(), numChannels);
+        const int chans = juce::jmin (buffer.getNumChannels(), numChannels, 2);
         const int numSamples = buffer.getNumSamples();
 
-        // Droog signaal bewaren voor de mix
-        dryBuffer.setSize (chans, numSamples, false, false, true);
-        for (int ch = 0; ch < chans; ++ch)
-            dryBuffer.copyFrom (ch, 0, buffer, ch, 0, numSamples);
-
-        // 1) Verzadigen op dubbele samplerate
+        // Droog en nat worden allebei op de dubbele samplerate gemengd. Zo gaan ze door
+        // dezelfde filters en klinkt Mix < 100% niet hol (geen kamfilter door faseverschil).
         juce::dsp::AudioBlock<float> block (buffer);
         auto sub = block.getSubsetChannelBlock (0, (size_t) chans);
         auto up = oversampling->processSamplesUp (sub);
@@ -78,37 +78,43 @@ public:
         {
             const float drive = driveGain.getNextValue();
             const float makeup = 1.0f / drive; // auto-gain
+            const float m = mix.getNextValue();
 
             for (int ch = 0; ch < chans; ++ch)
             {
-                float* d = up.getChannelPointer ((size_t) ch);
-                d[i] = shape (d[i] * drive) * makeup;
+                const auto c = (size_t) ch;
+                float* d = up.getChannelPointer (c);
+                const float dry = d[i];
+
+                float wet = shape (dry * drive) * makeup;
+
+                // Tone: high cut op alleen het verzadigde signaal
+                toneState[c] += toneCoeff * (wet - toneState[c]);
+                wet = toneState[c];
+
+                // DC-blocker
+                const float y = wet - dcX[c] + dcCoeff * dcY[c];
+                dcX[c] = wet;
+                dcY[c] = y;
+
+                d[i] = dry + m * (y - dry);
             }
         }
 
         oversampling->processSamplesDown (sub);
 
-        // 2) Tone, DC-blocker, mix en output
         for (int i = 0; i < numSamples; ++i)
         {
-            const float m = mix.getNextValue();
             const float out = outGain.getNextValue();
-
             for (int ch = 0; ch < chans; ++ch)
-            {
-                const auto c = (size_t) ch;
-                float wet = buffer.getSample (ch, i);
+                buffer.setSample (ch, i, buffer.getSample (ch, i) * out);
+        }
 
-                toneState[c] += toneCoeff * (wet - toneState[c]);
-                wet = toneState[c];
-
-                const float y = wet - dcX[c] + dcCoeff * dcY[c];
-                dcX[c] = wet;
-                dcY[c] = y;
-
-                const float dry = dryBuffer.getSample (ch, i);
-                buffer.setSample (ch, i, (dry * (1.0f - m) + y * m) * out);
-            }
+        // Denormals voorkomen
+        for (size_t c = 0; c < 2; ++c)
+        {
+            if (std::abs (toneState[c]) < 1.0e-15f) toneState[c] = 0.0f;
+            if (std::abs (dcY[c]) < 1.0e-15f) dcY[c] = 0.0f;
         }
     }
 
@@ -126,7 +132,6 @@ private:
     }
 
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
-    juce::AudioBuffer<float> dryBuffer;
 
     Type type = Type::tape;
     juce::SmoothedValue<float> driveGain { 1.0f }, mix { 1.0f }, outGain { 1.0f };

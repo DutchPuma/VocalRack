@@ -33,6 +33,18 @@ namespace ParamIDs
     inline constexpr const char* mbLimiter = "mbLimiter"; // limiter na de multiband
     inline constexpr const char* mbMix     = "mbMix";     // parallelle compressie (dry/wet)
 
+    // Noise gate (aan het begin van de keten)
+    inline constexpr const char* gtOn      = "gtOn";
+    inline constexpr const char* gtThresh  = "gtThresh";
+    inline constexpr const char* gtRange   = "gtRange";
+    inline constexpr const char* gtRelease = "gtRelease";
+
+    // Doubler (na de saturatie)
+    inline constexpr const char* dbOn     = "dbOn";
+    inline constexpr const char* dbAmount = "dbAmount";
+    inline constexpr const char* dbWidth  = "dbWidth";
+    inline constexpr const char* dbDetune = "dbDetune";
+
     // Saturatie
     inline constexpr const char* satOn    = "satOn";
     inline constexpr const char* satType  = "satType";
@@ -135,6 +147,12 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     addDb (ParamIDs::inGain,  "Input",  -24.0f, 24.0f, 0.0f);
     addDb (ParamIDs::outGain, "Output", -24.0f, 24.0f, 0.0f);
 
+    // ---------- Noise gate ----------
+    addBool (ParamIDs::gtOn, "Gate On", false);
+    addDb (ParamIDs::gtThresh, "Gate Threshold", -80.0f, 0.0f, -50.0f);
+    addDb (ParamIDs::gtRange,  "Gate Range",     0.0f, 60.0f, 20.0f);
+    addMs (ParamIDs::gtRelease, "Gate Release",  10.0f, 1000.0f, 150.0f, 150.0f);
+
     // ---------- EQ ----------
     addBool (ParamIDs::eqOn, "EQ On", true);
     for (int b = 0; b < ParamIDs::eqNumBands; ++b)
@@ -212,6 +230,12 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     addHz (ParamIDs::satTone, "Tone", 1000.0f, 20000.0f, 12000.0f);
     addPct (ParamIDs::satMix, "Sat Mix", 0.0f, 100.0f, 100.0f);
     addDb (ParamIDs::satOut, "Sat Out", -12.0f, 12.0f, 0.0f);
+
+    // ---------- Doubler ----------
+    addBool (ParamIDs::dbOn, "Doubler On", false);
+    addPct (ParamIDs::dbAmount, "Amount", 0.0f, 100.0f, 35.0f);
+    addPct (ParamIDs::dbWidth,  "Width",  0.0f, 100.0f, 100.0f);
+    addPct (ParamIDs::dbDetune, "Detune", 0.0f, 100.0f, 40.0f);
 
     return layout;
 }

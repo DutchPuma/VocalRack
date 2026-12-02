@@ -83,6 +83,15 @@ public:
     void setBand (int band, const BandSettings& s)
     {
         const auto b = (size_t) band;
+
+        // Komt een band terug uit bypass: oude filterstaat weg, anders een tik
+        if (settings[b].mode == Mode::bypass && s.mode != Mode::bypass)
+        {
+            highPass[b].reset();
+            lowPass[b].reset();
+            grState[b] = 0.0f;
+        }
+
         settings[b] = s;
         attackCoeff[b]  = std::exp (-1.0f / (juce::jmax (0.05f, s.attackMs)  * 0.001f * (float) sampleRate));
         releaseCoeff[b] = std::exp (-1.0f / (juce::jmax (1.0f,  s.releaseMs) * 0.001f * (float) sampleRate));

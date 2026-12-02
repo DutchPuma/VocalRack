@@ -268,7 +268,7 @@ private:
     EQPanel eqPanel;
     MultibandPanel multibandPanel;
 
-    Section eqSection, compSection, deEssSection, satSection, delaySection, reverbSection;
+    Section gateSection, eqSection, compSection, deEssSection, satSection, doublerSection, delaySection, reverbSection;
     juce::ComboBox sizeBox, presetBox;
     std::array<juce::TextButton, 2> abButtons;
     juce::TextButton copyButton;

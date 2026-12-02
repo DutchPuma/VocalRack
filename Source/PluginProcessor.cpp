@@ -44,6 +44,8 @@ void VocalRackAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     deEsser.prepare (spec);
     multiband.prepare (spec);
     saturator.prepare (spec);
+    gate.prepare (sampleRate);
+    doubler.prepare (spec);
     delay.prepare (spec);
     reverb.prepare (spec);
 
@@ -99,14 +101,36 @@ void VocalRackAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     inputGain.applyGain (buffer, numSamples);
     storePeak (inputPeak, buffer.getMagnitude (0, numSamples));
 
-    // ---------- EQ ----------
-    if (isOn (ParamIDs::eqOn))
+    // ---------- Noise gate ----------
+    const bool gateOn = isOn (ParamIDs::gtOn);
+    if (gateOn)
     {
+        if (! gateWasOn)
+            gate.reset();
+
+        gate.setParameters (value (ParamIDs::gtThresh), value (ParamIDs::gtRange), value (ParamIDs::gtRelease));
+        gate.process (buffer);
+    }
+    else
+    {
+        gate.clearMeter();
+    }
+    gateWasOn = gateOn;
+
+    // ---------- EQ ----------
+    const bool eqOn = isOn (ParamIDs::eqOn);
+    if (eqOn)
+    {
+        if (! eqWasOn)
+            eq.reset(); // geen oude filterstaat (klik) als je de EQ weer aanzet
+
         eq.setSettings (getEqSettings());
 
         juce::dsp::AudioBlock<float> block (buffer);
         eq.process (juce::dsp::ProcessContextReplacing<float> (block));
     }
+
+    eqWasOn = eqOn;
 
     // Voor de spectrum-analyzer in de EQ-grafiek (na de EQ)
     spectrumFifo.push (buffer);
@@ -176,6 +200,18 @@ void VocalRackAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     }
     satWasOn = satOn;
 
+    // ---------- Doubler ----------
+    const bool doublerOn = isOn (ParamIDs::dbOn);
+    if (doublerOn)
+    {
+        if (! doublerWasOn)
+            doubler.reset();
+
+        doubler.setParameters (value (ParamIDs::dbAmount), value (ParamIDs::dbWidth), value (ParamIDs::dbDetune));
+        doubler.process (buffer);
+    }
+    doublerWasOn = doublerOn;
+
     // ---------- Delay ----------
     const bool delayOn = isOn (ParamIDs::dlOn);
     if (delayOn)
@@ -221,23 +257,37 @@ void VocalRackAudioProcessor::applyFactoryPreset (int index)
     Presets::apply (apvts, index);
 }
 
+juce::ValueTree VocalRackAudioProcessor::stripAB (juce::ValueTree state) const
+{
+    if (auto child = state.getChildWithName (abTag); child.isValid())
+        state.removeChild (child, nullptr);
+    return state;
+}
+
 void VocalRackAudioProcessor::switchABSlot (int slot)
 {
     slot = juce::jlimit (0, 1, slot);
     if (slot == abSlot)
         return;
 
-    abSlots[abSlot] = apvts.copyState();      // huidige instellingen bewaren
+    abSlots[abSlot] = stripAB (apvts.copyState());      // huidige instellingen bewaren
 
-    if (abSlots[slot].isValid())               // andere slot laden (eerste keer: blijft gelijk)
-        apvts.replaceState (abSlots[slot].createCopy());
+    if (abSlots[slot].isValid())                         // andere slot laden (eerste keer: blijft gelijk)
+    {
+        // Venstergrootte en EQ-weergave horen niet bij A/B: die blijven zoals ze zijn
+        auto next = abSlots[slot].createCopy();
+        for (auto id : { juce::Identifier ("uiScale"), juce::Identifier ("eqView") })
+            if (apvts.state.hasProperty (id))
+                next.setProperty (id, apvts.state.getProperty (id), nullptr);
+        apvts.replaceState (next);
+    }
 
     abSlot = slot;
 }
 
 void VocalRackAudioProcessor::copyToOtherSlot()
 {
-    abSlots[1 - abSlot] = apvts.copyState();
+    abSlots[1 - abSlot] = stripAB (apvts.copyState());
 }
 
 juce::AudioProcessorEditor* VocalRackAudioProcessor::createEditor()
@@ -247,16 +297,49 @@ juce::AudioProcessorEditor* VocalRackAudioProcessor::createEditor()
 
 void VocalRackAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    auto state = apvts.copyState();
+    auto state = stripAB (apvts.copyState());
+
+    // A en B ook bewaren, zodat de vergelijking na het heropenen van je project er nog is
+    juce::ValueTree ab (abTag);
+    ab.setProperty ("active", abSlot, nullptr);
+    for (int i = 0; i < 2; ++i)
+        if (abSlots[i].isValid())
+        {
+            juce::ValueTree slot ("SLOT");
+            slot.setProperty ("index", i, nullptr);
+            slot.appendChild (stripAB (abSlots[i].createCopy()), nullptr);
+            ab.appendChild (slot, nullptr);
+        }
+    state.appendChild (ab, nullptr);
+
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
 
 void VocalRackAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-    if (auto xml = getXmlFromBinary (data, sizeInBytes))
-        if (xml->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+    auto xml = getXmlFromBinary (data, sizeInBytes);
+    if (xml == nullptr || ! xml->hasTagName (apvts.state.getType()))
+        return;
+
+    auto state = juce::ValueTree::fromXml (*xml);
+
+    abSlots[0] = {};
+    abSlots[1] = {};
+    abSlot = 0;
+
+    if (auto ab = state.getChildWithName (abTag); ab.isValid())
+    {
+        abSlot = juce::jlimit (0, 1, (int) ab.getProperty ("active", 0));
+        for (auto slot : ab)
+        {
+            const int i = juce::jlimit (0, 1, (int) slot.getProperty ("index", 0));
+            if (slot.getNumChildren() > 0)
+                abSlots[i] = slot.getChild (0).createCopy();
+        }
+    }
+
+    apvts.replaceState (stripAB (state));
 }
 
 // Dit maakt de plugin aan als de DAW hem laadt

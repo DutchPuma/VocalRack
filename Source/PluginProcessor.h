@@ -12,8 +12,10 @@
 #include "DSP/StereoDelay.h"
 #include "DSP/VocalReverb.h"
 #include "DSP/Saturator.h"
+#include "DSP/NoiseGate.h"
+#include "DSP/Doubler.h"
 
-// Signaalketen: Input -> EQ -> De-esser -> Multiband comp -> Saturatie -> Delay -> Reverb -> Output
+// Signaalketen: Input -> Gate -> EQ -> De-esser -> Multiband comp -> Saturatie -> Doubler -> Delay -> Reverb -> Output
 class VocalRackAudioProcessor : public juce::AudioProcessor
 {
 public:
@@ -49,6 +51,7 @@ public:
 
     // Voor de meters in de UI
     float getDeEssReduction() const { return deEsser.getGainReductionDb(); }
+    float getGateReduction() const { return gate.getReductionDb(); }
     float getBandReduction (int band) const { return multiband.getGainReductionDb (band); }
 
     // Voor de EQ-grafiek
@@ -77,6 +80,8 @@ private:
     DeEsser deEsser;
     MultibandCompressor multiband;
     Saturator saturator;
+    NoiseGate gate;
+    Doubler doubler;
     StereoDelay delay;
     VocalReverb reverb;
 
@@ -84,7 +89,11 @@ private:
     std::atomic<float> inputPeak { 0.0f }, outputPeak { 0.0f };
     juce::ValueTree abSlots[2];
     int abSlot = 0;
-    bool delayWasOn = true, reverbWasOn = true, satWasOn = false;
+    bool delayWasOn = true, reverbWasOn = true, satWasOn = false, eqWasOn = true, gateWasOn = false, doublerWasOn = false;
+
+    // A/B-slots worden met het project opgeslagen, als kind van de state
+    static constexpr const char* abTag = "AB_SLOTS";
+    juce::ValueTree stripAB (juce::ValueTree state) const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalRackAudioProcessor)
 };

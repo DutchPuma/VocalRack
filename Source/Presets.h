@@ -92,6 +92,40 @@ namespace Presets
                 { dlOn, 0.0f },
                 { rvSize, 20.0f }, { rvLevel, 8.0f },
             } },
+
+            { "Melodic Trap", {
+                { gtOn, 1.0f }, { gtThresh, -48.0f }, { gtRange, 15.0f },
+                { eqBand (0, sFreq), 110.0f },
+                { eqBand (2, sFreq), 350.0f }, { eqBand (2, sGain), -3.0f },
+                { eqBand (4, sFreq), 5000.0f }, { eqBand (4, sGain), 3.0f },
+                { eqBand (5, sFreq), 12000.0f }, { eqBand (5, sGain), 4.0f },
+                { deThresh, -30.0f }, { deRange, 10.0f },
+                { band (0, sLo), 120.0f },
+                { band (1, sThresh), -24.0f }, { band (1, sRatio), 4.0f },
+                { satOn, 1.0f }, { satType, 0.0f }, { satDrive, 8.0f }, { satMix, 50.0f },
+                { dbOn, 1.0f }, { dbAmount, 25.0f }, { dbDetune, 35.0f },
+                { dlDivision, 3.0f }, { dlLevel, 18.0f }, { dlFeedback, 35.0f }, { dlDuck, 70.0f },
+                { rvSize, 65.0f }, { rvLevel, 18.0f }, { rvPreDelay, 35.0f }, { rvDuck, 60.0f },
+            } },
+
+            { "Airy Pop", {
+                { eqBand (0, sFreq), 100.0f },
+                { eqBand (2, sFreq), 280.0f }, { eqBand (2, sGain), -2.5f },
+                { eqBand (4, sFreq), 3200.0f }, { eqBand (4, sGain), 1.5f },
+                { eqBand (5, sFreq), 14000.0f }, { eqBand (5, sGain), 5.0f },
+                { deThresh, -32.0f }, { deRange, 10.0f },
+                { mbMix, 70.0f },
+                { satOn, 1.0f }, { satType, 1.0f }, { satDrive, 3.0f }, { satMix, 35.0f },
+                { dbOn, 1.0f }, { dbAmount, 20.0f }, { dbDetune, 25.0f },
+                { dlDivision, 5.0f }, { dlLevel, 12.0f }, { dlFeedback, 30.0f }, { dlDuck, 60.0f },
+                { rvSize, 80.0f }, { rvLevel, 22.0f }, { rvPreDelay, 45.0f }, { rvDamping, 35.0f }, { rvDuck, 45.0f },
+            } },
+
+            { "Opname schoonmaken", {
+                { gtOn, 1.0f }, { gtThresh, -45.0f }, { gtRange, 25.0f }, { gtRelease, 200.0f },
+                { eqBand (0, sFreq), 90.0f },
+                { mbOn, 0.0f }, { dlOn, 0.0f }, { rvOn, 0.0f },
+            } },
         };
 
         return presets;

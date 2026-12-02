@@ -6,6 +6,8 @@
 
 // Stereo / ping-pong delay. Het droge signaal blijft altijd op 100%,
 // 'level' bepaalt hoeveel echo erbij komt (werkt als een send).
+// Analoog karakter: elke herhaling wordt iets donkerder én zacht verzadigd (hoge feedback
+// blijft netjes in plaats van hard te clippen), en de tijd "wiebelt" heel licht zoals tape.
 class StereoDelay
 {
 public:
@@ -26,6 +28,7 @@ public:
     {
         delayLine.reset();
         feedbackState[0] = feedbackState[1] = 0.0f;
+        wobblePhase = 0.0;
         ducker.reset();
     }
 
@@ -50,7 +53,13 @@ public:
 
         for (int i = 0; i < numSamples; ++i)
         {
-            const float d = delaySamples.getNextValue();
+            // Lichte tape-wobble: +-0.15 ms op 0.6 Hz
+            const float wobble = 0.15f * 0.001f * (float) sampleRate
+                                 * (float) std::sin (juce::MathConstants<double>::twoPi * wobblePhase);
+            wobblePhase += 0.6 / sampleRate;
+            if (wobblePhase >= 1.0) wobblePhase -= 1.0;
+
+            const float d = juce::jmax (1.0f, delaySamples.getNextValue() + wobble);
             float dry[2] {}, wet[2] {};
 
             for (int ch = 0; ch < numChannels; ++ch)
@@ -65,13 +74,13 @@ public:
             if (stereoPingPong)
             {
                 const float monoIn = 0.5f * (dry[0] + dry[1]);
-                delayLine.pushSample (0, monoIn + feedback * wet[1]);
-                delayLine.pushSample (1, feedback * wet[0]);
+                delayLine.pushSample (0, monoIn + feedback * saturate (wet[1]));
+                delayLine.pushSample (1, feedback * saturate (wet[0]));
             }
             else
             {
                 for (int ch = 0; ch < numChannels; ++ch)
-                    delayLine.pushSample (ch, dry[ch] + feedback * wet[ch]);
+                    delayLine.pushSample (ch, dry[ch] + feedback * saturate (wet[ch]));
             }
 
             // Ducking: echo's zachter terwijl er gezongen wordt
@@ -87,6 +96,10 @@ public:
     }
 
 private:
+    // Zachte verzadiging in de feedback: onder ~-12 dB vrijwel onhoorbaar
+    static float saturate (float x) { return std::tanh (x * 0.8f) / 0.8f; }
+
+    double wobblePhase = 0.0;
     juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> delayLine;
     juce::SmoothedValue<float> delaySamples;
     double sampleRate = 44100.0;
