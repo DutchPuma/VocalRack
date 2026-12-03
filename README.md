@@ -1,5 +1,7 @@
 [**Download en uitleg: dutchpuma.github.io/VocalRack →**](https://dutchpuma.github.io/VocalRack/)
 
+**Download (nu gratis):** [Vocal Rack 0.1.4 voor macOS](https://github.com/DutchPuma/VocalRack/releases/tag/v0.1.4) — VST3, AU en Standalone, universeel. Geen account of sleutel nodig.
+
 # Vocal Rack
 
 Alles-in-één vocal plugin (VST3 / AU / Standalone), gebouwd met JUCE.

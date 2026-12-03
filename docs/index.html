@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vocal Rack — alles-in-één vocal plugin voor FL Studio en Logic</title>
-<meta name="description" content="Vocal Rack: één venster met EQ, de-esser, multiband compressor, saturatie, delay en reverb. VST3, AU en Standalone voor macOS, gebouwd met JUCE.">
+<meta name="description" content="Vocal Rack: één venster met EQ, de-esser, multiband compressor, saturatie, delay en reverb. VST3, AU en Standalone voor macOS, nu gratis. Gebouwd met JUCE.">
 <style>
   :root{
     --bg:#0b0a0d;
@@ -155,26 +155,15 @@
   details[open] summary::after{content:"–"}
   details p{margin:0 0 16px;color:var(--muted);font-size:.94rem}
 
-  /* abonnement */
-  .plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:26px}
-  @media(max-width:760px){.plans{grid-template-columns:minmax(0,1fr)}}
-  .plan{position:relative;padding:26px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),#141119)}
-  .plan.featured{border-color:#5a4326;box-shadow:0 18px 44px -30px rgba(255,163,61,.55)}
-  .plan .tag{position:absolute;top:-11px;left:22px;padding:3px 10px;border-radius:999px;background:var(--accent);color:#241500;font-size:.72rem;font-weight:700;letter-spacing:.03em}
-  .plan h3{margin:0 0 6px}
-  .price{font-size:2.1rem;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
-  .price span{font-size:.95rem;font-weight:500;color:var(--muted);letter-spacing:0}
-  .plan .sub{color:var(--muted);font-size:.9rem;margin:0 0 16px}
-  .plan ul{margin:0 0 20px;padding-left:18px;color:#c9c1d4;font-size:.93rem}
-  .plan li{margin:6px 0}
-  .plan li::marker{color:var(--accent)}
-  .plan .btn{width:100%;text-align:center}
+  /* gratis */
+  .checklist{margin:10px 0 0;padding-left:18px;color:#c9c1d4;font-size:.93rem}
+  .checklist li{margin:6px 0}
+  .checklist li::marker{color:var(--accent)}
   .fine{font-size:.85rem;color:var(--muted);margin-top:18px}
+  .hash{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem;color:#7d7488;word-break:break-all;line-height:1.5}
 
   footer{padding:40px 0 60px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}
   footer a{color:var(--muted)}
-  /* Nog geen checkout: een knop die wacht ziet er ook zo uit. */
-  .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;box-shadow:none}
 </style>
 </head>
 <body>
@@ -183,7 +172,7 @@
   <div class="wrap">
     <a class="brand" href="#top">Vocal<span>Rack</span></a>
     <div class="links">
-      <a href="#abonnement">Abonnement</a>
+      <a href="#gratis">Gratis</a>
       <a href="#download">Download</a>
       <a href="#modules">Modules</a>
       <a href="#installeren">Installeren</a>
@@ -198,7 +187,7 @@
     <h1>Je hele vocal-keten<br>in één venster.</h1>
     <p class="lead">Gate, EQ, de-esser, multiband compressor, saturatie, doubler, delay en reverb achter elkaar — met één keten, presets per module en één A/B. Voor FL Studio en Logic.</p>
     <div class="actions">
-      <a class="btn primary" data-checkout="yearly" href="#abonnement">Abonnement vanaf € 1,99 per maand</a>
+      <a class="btn primary" href="https://github.com/DutchPuma/VocalRack/releases/download/v0.1.4/VocalRack-0.1.4-mac.pkg">Download 0.1.4 — gratis</a>
       <a class="btn" href="https://github.com/DutchPuma/VocalRack">Broncode op GitHub</a>
     </div>
     <ul class="chain">
@@ -225,63 +214,51 @@
   </div>
 </header>
 
-<section id="abonnement">
+<section id="gratis">
   <div class="wrap">
-    <h2>Eén abonnement, allebei de plugins</h2>
-    <p class="muted">Vocal Rack en SoloRender zitten in hetzelfde abonnement. Straks krijg je één licentie die in beide plugins werkt, en staan de installers in je account. Opzeggen kan maandelijks.</p>
+    <h2>Nu gratis, voor vrienden</h2>
+    <p class="muted">Deze 0.1.4 is de build die ik nu deel. Geen account, geen sleutel, geen checkout: download, open en spelen. Deel de link gerust. De betaalde abonnementen voor Vocal Rack én SoloRender (€ 1,99 per maand of € 19,99 per jaar) gaan volgende week open; deze versie heeft geen licentiecode.</p>
 
-    <div class="plans">
-      <div class="plan">
-        <h3>Maandelijks</h3>
-        <p class="price">€ 1,99 <span>/ maand</span></p>
-        <p class="sub">Op elk moment opzegbaar.</p>
-        <ul>
-          <li>Vocal Rack: VST3, AU en Standalone</li>
-          <li>SoloRender: VST3 en AU</li>
-          <li>Alle updates zolang je lid bent</li>
-          <li>Eén abonnement voor je Mac</li>
+    <div class="grid">
+      <div class="card">
+        <h3>Wat je nu krijgt</h3>
+        <ul class="checklist">
+          <li>Vocal Rack 0.1.4: VST3, AU en Standalone</li>
+          <li>Universeel: Apple Silicon en Intel, macOS 11+</li>
+          <li>Alle modules en presets, zonder beperking</li>
+          <li>Geen account en geen telemetrie</li>
         </ul>
-        <a class="btn primary" data-checkout="monthly" href="#abonnement">Maandelijks afsluiten</a>
       </div>
 
-      <div class="plan featured">
-        <span class="tag">2 maanden gratis</span>
-        <h3>Jaarlijks</h3>
-        <p class="price">€ 19,99 <span>/ jaar</span></p>
-        <p class="sub">In plaats van € 23,88 per jaar.</p>
-        <ul>
-          <li>Alles uit het maandabonnement</li>
-          <li>Een jaar lang updates en nieuwe versies</li>
-          <li>Prijs vast voor dat jaar</li>
-          <li>Eén abonnement voor je Mac</li>
-        </ul>
-        <a class="btn primary" data-checkout="yearly" href="#abonnement">Jaarlijks afsluiten</a>
+      <div class="card">
+        <h3>Volgende week</h3>
+        <p class="muted" style="margin-bottom:16px">Eén abonnement voor beide plugins, met een licentie die in Vocal Rack en SoloRender werkt en de installers in je account.</p>
+        <a class="btn" href="https://github.com/DutchPuma/VocalRack">Volg de repo voor bericht</a>
+        <p class="note">Deze gratis versie verandert niet als je niets afsluit.</p>
       </div>
     </div>
-
-    <p class="fine">Prijzen zijn inclusief btw. Betaling, facturen en opzeggen lopen straks via Lemon Squeezy. Je abonnement loopt door tot je opzegt.</p>
-    <p class="fine" id="checkout-note">De abonnementen gaan binnenkort open. Volg <a href="https://github.com/DutchPuma/VocalRack">de repo</a> op GitHub; daar verschijnt bericht zodra de checkout live is.</p>
   </div>
 </section>
 
 <section id="download">
   <div class="wrap">
     <h2>Download</h2>
-    <p class="muted">Eén installer voor de VST3, de AU en de Standalone-app. Je kiest bij de installatie zelf wat je meeneemt. Zodra de abonnementen open zijn, krijg je de installer en je licentiesleutel in je account.</p>
+    <p class="muted">Eén installer voor de VST3, de AU en de Standalone-app. Je kiest bij de installatie zelf wat je meeneemt. Gratis, zonder account.</p>
 
     <div class="grid">
       <div class="card">
         <h3>macOS — installer</h3>
-        <div class="file">VocalRack-0.1.4-mac.pkg<br>Universal: Apple Silicon + Intel</div>
-        <a class="btn primary" data-checkout="yearly" href="#abonnement">Abonnement afsluiten</a>
+        <div class="file">VocalRack-0.1.4-mac.pkg<br>Universal: Apple Silicon + Intel · 11,5 MB</div>
+        <a class="btn primary" href="https://github.com/DutchPuma/VocalRack/releases/download/v0.1.4/VocalRack-0.1.4-mac.pkg">Download de installer</a>
         <p class="note">macOS 11 Big Sur of nieuwer. Bevat VST3, AU en Standalone.</p>
+        <p class="hash">sha256: 3d3afc7c512f9ba0e591df8391032ebfecdb0ab39bdea8c0b68443e4fcde292e</p>
       </div>
 
       <div class="card">
-        <h3>Al geabonneerd?</h3>
-        <div class="file">Installers en licentiesleutel</div>
-        <a class="btn" data-portal="1" href="#abonnement">Naar je account</a>
-        <p class="note">Daar staat de nieuwste installer, je sleutel en je facturen.</p>
+        <h3>Release en broncode</h3>
+        <div class="file">v0.1.4 op GitHub</div>
+        <a class="btn" href="https://github.com/DutchPuma/VocalRack/releases/tag/v0.1.4">Bekijk de release</a>
+        <p class="note">Daar staan de release notes en de checksum. De broncode staat in dezelfde repo.</p>
       </div>
     </div>
 
@@ -360,8 +337,6 @@
 <section id="installeren">
   <div class="wrap">
     <h2>Installeren</h2>
-    <p class="muted"><strong>Nog niet beschikbaar.</strong> De abonnementen en de installer gaan binnenkort open; deze stappen zijn voor daarna.</p>
-
     <ol class="steps">
       <li>
         <h3>Download en open de installer</h3>
@@ -414,7 +389,7 @@
 
     <details>
       <summary>Wat kost het?</summary>
-      <p>€ 1,99 per maand of € 19,99 per jaar, inclusief btw, voor Vocal Rack én SoloRender samen. Je betaalt straks via Lemon Squeezy en kunt maandelijks opzeggen.</p>
+      <p>Nu niets. Deze 0.1.4 deel ik gratis met vrienden, zonder account of sleutel. Vanaf volgende week komen er abonnementen: € 1,99 per maand of € 19,99 per jaar, inclusief btw, voor Vocal Rack én SoloRender samen. Deze versie heeft geen licentiecode, dus er verandert niets als je niets afsluit.</p>
     </details>
 
     <details>
@@ -426,33 +401,9 @@
 
 <footer>
   <div class="wrap">
-    <p>Vocal Rack 0.1.4 · abonnement € 1,99 per maand of € 19,99 per jaar · gebouwd met <a href="https://juce.com">JUCE</a> · <a href="https://github.com/DutchPuma/VocalRack">GitHub</a></p>
+    <p>Vocal Rack 0.1.4 · nu gratis · gebouwd met <a href="https://juce.com">JUCE</a> · <a href="https://github.com/DutchPuma/VocalRack">GitHub</a> · <a href="https://github.com/DutchPuma/VocalRack/releases/tag/v0.1.4">Release</a></p>
   </div>
 </footer>
-
-<script>
-  // Lemon Squeezy: zet hier de checkout-links van de twee varianten en de account-URL.
-  // Zolang ze leeg zijn, blijven de knoppen op deze pagina staan en verschijnt de melding hierboven.
-  const CHECKOUT = { monthly: "", yearly: "" };
-  const PORTAL = "";
-  const note = document.getElementById("checkout-note");
-  const links = document.querySelectorAll("[data-checkout]");
-  const ready = CHECKOUT.monthly && CHECKOUT.yearly;
-  if (ready && note) note.hidden = true;
-  function uit (el) {
-    el.setAttribute("aria-disabled", "true");
-    el.removeAttribute("href");
-    el.setAttribute("tabindex", "-1");
-  }
-  links.forEach(function (el) {
-    if (ready) el.href = CHECKOUT[el.dataset.checkout];
-    else uit(el);
-  });
-  document.querySelectorAll("[data-portal]").forEach(function (el) {
-    if (PORTAL) el.href = PORTAL;
-    else uit(el);
-  });
-</script>
 
 </body>
 </html>
