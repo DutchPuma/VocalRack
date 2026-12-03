@@ -20,7 +20,7 @@ brew install cmake         # buildtool
 Dan in Terminal:
 
 ```bash
-cd "/Volumes/ssd/dev/fl vst's/vocal rack"   # of waar je de map hebt neergezet
+cd /pad/naar/VocalRack   # of waar je de map hebt neergezet
 ./build.sh            # snel, om te testen
 # ./build.sh --release   # Apple Silicon + Intel, voor delen (duurt lang)
 ```
